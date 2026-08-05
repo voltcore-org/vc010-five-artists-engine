@@ -765,12 +765,21 @@ function renderPromptBlock(container, title, text) {
   card.appendChild(el('h3', {}, [title]));
   var ta = el('textarea', { style: 'min-height:130px;font-family:var(--mono);font-size:10.5px;', readonly: 'readonly' }, []);
   ta.value = text;
-  var copyBtn = el('button', { class: 'btn small', style: 'margin-top:6px;' }, ['Copy to clipboard']);
-  var copyStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:8px;' }, ['']);
+  var btnRow = el('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;' }, []);
+  var copyBtn = el('button', { class: 'btn small' }, ['Copy to clipboard']);
+  var clearBtn = el('button', { class: 'btn small danger-outline' }, ['Clear']);
+  var copyStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);' }, ['']);
   wireCopyButton(copyBtn, copyStatus, function () { return ta.value; });
+  clearBtn.addEventListener('click', function () {
+    ta.value = '';
+    copyStatus.textContent = 'Cleared.';
+    copyStatus.style.color = 'var(--med)';
+  });
+  btnRow.appendChild(copyBtn);
+  btnRow.appendChild(clearBtn);
+  btnRow.appendChild(copyStatus);
   card.appendChild(ta);
-  card.appendChild(copyBtn);
-  card.appendChild(copyStatus);
+  card.appendChild(btnRow);
   container.appendChild(card);
 }
 
