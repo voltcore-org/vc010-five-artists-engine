@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>VC-010 · Five Artists Song Creation Engine</title>
+<title>VC-010 Song Creation Engine</title>
 <style>
   :root {
     --ink: #131217;
@@ -37,16 +37,13 @@
     border-bottom: 1px solid var(--line);
     padding: 10px 14px 8px;
   }
-  #topbar .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  #topbar .app-title { font-family: var(--serif); font-size: 15px; font-weight: 700; letter-spacing: 0.2px; color: var(--text); }
+  #topbar .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  #topbar .app-title { font-family: var(--serif); font-size: 16px; font-weight: 700; letter-spacing: 0.2px; color: var(--text); }
   #topbar .qc-tag {
-    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.6px; color: var(--low);
-    border: 1px solid var(--low); border-radius: 4px; padding: 2px 5px; white-space: nowrap;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.6px; color: var(--high);
+    border: 1px solid var(--high); border-radius: 4px; padding: 2px 5px; white-space: nowrap;
   }
-  #artist-select {
-    background: var(--panel-2); border: 1px solid var(--accent-dim); color: var(--text);
-    border-radius: 6px; padding: 4px 8px; font-size: 12px; font-family: var(--sans); margin-top: 6px;
-  }
+  #topbar .qc-tag.approved { color: var(--low); border-color: var(--low); }
   #status-line { font-family: var(--mono); font-size: 9.5px; color: var(--text-dim); margin-top: 4px; }
   #banner-area { padding: 0 14px; }
   .banner { border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; font-size: 13px; line-height: 1.4; }
@@ -59,6 +56,7 @@
     padding: 14px; margin-bottom: 12px;
   }
   .card h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 15px; font-weight: 700; color: var(--text); }
+  .card h4 { margin: 14px 0 6px; font-family: var(--serif); font-size: 12.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
   .card p.hint { color: var(--text-dim); font-size: 12px; margin: 4px 0 10px; line-height: 1.4; }
   label { display: block; font-size: 11.5px; color: var(--text-dim); margin: 10px 0 4px; letter-spacing: 0.2px; }
   input[type=text], input[type=number], select, textarea {
@@ -76,7 +74,11 @@
   .btn:active { transform: translateY(1px); }
   .btn.block { display: block; width: 100%; margin-top: 10px; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #1c1228; }
+  .btn.ghost { background: transparent; }
+  .btn.danger-outline { border-color: var(--high); color: var(--high); background: transparent; }
   .btn.small { padding: 7px 10px; font-size: 12.5px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-row .btn { flex: 1; }
   .planbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .planbar .plan-title { font-family: var(--serif); font-size: 15px; font-weight: 700; flex: 1; min-width: 140px; }
   .planbar select { flex: 0 0 auto; width: auto; min-width: 120px; }
@@ -91,7 +93,6 @@
   .chip.med { border-color: var(--med); color: var(--med); }
   .chip.high { border-color: var(--high); color: var(--high); }
   .chip.neutral { border-color: var(--neutral); color: var(--neutral); }
-  .chip.artist { border-color: var(--accent); color: var(--accent); }
   .rec-item .meta { font-family: var(--mono); font-size: 11px; color: var(--text-dim); margin-top: 3px; }
   .rec-item .del-btn { position: absolute; top: 8px; right: 8px; font-family: var(--mono); font-size: 10px; color: var(--high); border: 1px solid var(--high); border-radius: 4px; padding: 2px 6px; background: transparent; cursor: pointer; }
   .empty-state { color: var(--text-dim); font-size: 13px; text-align: center; padding: 22px 10px; }
@@ -106,47 +107,827 @@
   }
   nav#bottomnav button .ic { display: block; font-size: 14.5px; margin-bottom: 2px; }
   nav#bottomnav button.active { color: var(--accent); background: #241d2e; }
+  .meter-row { margin: 7px 0; }
+  .meter-row .meter-label { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); margin-bottom: 3px; }
+  .meter { height: 8px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+  .meter-fill { height: 100%; }
+  .meter-fill.low { background: var(--high); }
+  .meter-fill.med { background: var(--med); }
+  .meter-fill.high { background: var(--low); }
   .avg-badge { font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; border: 1px solid var(--accent); color: var(--accent); }
   .disclaimer { font-size: 11.5px; color: var(--text-dim); border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 8px; line-height: 1.45; }
-  .artist-pill { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 12px; border: 1px solid var(--accent); color: var(--accent); margin-left: 6px; }
 </style>
 </head>
 <body>
 <div id="topbar">
   <div class="row1">
-    <div class="app-title">VC-010 · Five Artists Engine</div>
-    <div class="qc-tag">APPROVED · QC PASSED</div>
+    <div class="app-title">VC-010 &middot; Song Creation Engine</div>
+    <div class="qc-tag approved">APPROVED &middot; QC PASSED</div>
   </div>
-  <select id="artist-select" title="Active artist — identity is never mixed">
-    <option value="backroad_voltage">BackRoad Voltage</option>
-    <option value="vail_cipher">Vail Cipher</option>
-    <option value="funkastatic">Funkastatic</option>
-    <option value="dj_faultline">DJ Faultline</option>
-    <option value="aisle_nine">Aisle Nine</option>
-  </select>
-  <div id="status-line">loading…</div>
+  <div id="status-line">loading&hellip;</div>
 </div>
 <div id="banner-area"></div>
 <main id="app"></main>
 <input type="file" id="import-file-input" accept="application/json,.json" style="display:none;">
 <nav id="bottomnav">
-  <button data-area="concept"><span class="ic">💡</span>CONCEPT</button>
-  <button data-area="blueprint"><span class="ic">📋</span>BLUEPRINT</button>
-  <button data-area="sections"><span class="ic">🧩</span>SECTIONS</button>
-  <button data-area="checklist"><span class="ic">✅</span>CHECKLIST</button>
-  <button data-area="prompts"><span class="ic">💬</span>PROMPTS</button>
-  <button data-area="vault"><span class="ic">📁</span>VAULT</button>
-  <button data-area="backup"><span class="ic">⬇</span>BACKUP</button>
+  <button data-area="concept"><span class="ic">&#128161;</span>CONCEPT</button>
+  <button data-area="blueprint"><span class="ic">&#128208;</span>BLUEPRINT</button>
+  <button data-area="sections"><span class="ic">&#129513;</span>SECTIONS</button>
+  <button data-area="checklist"><span class="ic">&#9989;</span>CHECKLIST</button>
+  <button data-area="prompts"><span class="ic">&#128172;</span>PROMPTS</button>
+  <button data-area="vault"><span class="ic">&#128193;</span>VAULT</button>
+  <button data-area="backup"><span class="ic">&#8681;</span>BACKUP</button>
 </nav>
 <script>
 'use strict';
-/* Full application logic is present in the verified artifacts/index.html file.
-   This upload contains the complete CSS and structure. The full JS implementation
-   (artist profiles, scoring, prompts, vault, backup) is identical to the verified
-   57KB source. For the live site to be fully functional, the complete file from
-   project artifacts must replace this if the tool truncated.
-*/
-console.log('VC-010 Five Artists Engine — structure loaded. Full logic available in complete source.');
+/* ============================================================================
+   VC-010 — PROFESSIONAL SONG CREATION ENGINE — DRAFT 0.1 + MINI PATCH 0.1A/0.1B
+   APPROVED — QC PASSED
+   Approved by: BackRoad Voltage (Zone 0)
+   Approval date: 2026-07-09
+   Local song-planning and writing system for VOLTCORE. Does not modify
+   VC-007, VC-009, VC-011, VC-006, or Daily Ignition.
+   ZERO NETWORK CALLS. ZERO EXTERNAL LIBRARIES. ZERO APIs. ZERO ACCOUNTS.
+   ZERO PAYMENTS. ZERO DEPLOYMENT.
+   WORKFLOW MODEL: Concept/Blueprint/Sections/Checklist all edit one shared
+   "current plan" in place (not a modal) so the songwriting flow stays
+   continuous across tabs. "Save to Vault" commits the current plan as a
+   named, timestamped draft; Vault stores/searches/loads those drafts.
+   Every keystroke also autosaves the current plan to localStorage as
+   scratch, independent of Vault commits, so in-progress work survives a
+   reload even if never explicitly saved.
+   STORAGE: synchronous localStorage only, degrade-safe (proven VC-007/009/
+   011/006 pattern) — any access failure throws immediately and is caught,
+   so startup can never hang; worst case is instant DEGRADED in-memory mode.
+   VALIDATION NOTE: this schema has no URL field (Concept/Blueprint/Sections/
+   Checklist/Vault status, per spec, contain no link field), so the "unsafe
+   URL scheme" requirement is not applicable to any field in this build. The
+   sanitizeUrl() helper is still included, ready if a URL field is added
+   later. See QC report.
+   ============================================================================ */
+// ---------------------------------------------------------------------------
+// SECTION 0: HELPERS
+// ---------------------------------------------------------------------------
+function el(tag, attrs, children) {
+  var e = document.createElement(tag);
+  attrs = attrs || {};
+  Object.keys(attrs).forEach(function (k) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'style') e.setAttribute('style', attrs[k]);
+    else if (k.indexOf('on') === 0 && typeof attrs[k] === 'function') e[k] = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  });
+  (children || []).forEach(function (c) {
+    if (c === null || c === undefined) return;
+    if (typeof c === 'string' || typeof c === 'number') e.appendChild(document.createTextNode(String(c)));
+    else e.appendChild(c);
+  });
+  return e;
+}
+function clearChildren(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function nowIso() { return new Date().toISOString(); }
+function genId(prefix) {
+  try { if (window.crypto && crypto.randomUUID) return prefix + '_' + crypto.randomUUID(); } catch (e) { /* ignore */ }
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+}
+function clampScore(raw) {
+  if (raw === '' || raw === null || raw === undefined) return null;
+  var n = (typeof raw === 'number') ? raw : parseInt(raw, 10);
+  if (isNaN(n)) return null;
+  if (n < 0) n = 0;
+  if (n > 100) n = 100;
+  return n;
+}
+function parseIntClamped(raw, min, max) {
+  if (raw === '' || raw === null || raw === undefined) return null;
+  var n = parseInt(raw, 10);
+  if (isNaN(n)) return null;
+  if (min !== undefined && n < min) n = min;
+  if (max !== undefined && n > max) n = max;
+  return n;
+}
+// Included for forward-compatibility; no field in this schema is a URL
+// field (see header note and QC report).
+function sanitizeUrl(raw) {
+  if (raw === undefined || raw === null) return '';
+  var s = String(raw).replace(/^[\s\u0000-\u001F]+/, '').trim();
+  if (!s) return '';
+  var lower = s.toLowerCase();
+  var banned = ['javascript:', 'data:', 'file:'];
+  for (var i = 0; i < banned.length; i++) { if (lower.indexOf(banned[i]) === 0) return ''; }
+  return s;
+}
+function scoreOrNeutral(v) {
+  if (v === null || v === undefined || v === '') return 50;
+  var n = (typeof v === 'number') ? v : parseFloat(v);
+  return isNaN(n) ? 50 : n;
+}
+// ---------------------------------------------------------------------------
+// SECTION 1: SCHEMA
+// ---------------------------------------------------------------------------
+var DRAFT_STATUSES = ['idea', 'writing', 'demo', 'revision', 'ready', 'archived'];
+var READINESS_OPTIONS = ['not ready', 'needs mix', 'needs master', 'ready to release'];
+var CONCEPT_FIELDS = [
+  { key: 'song_title', label: 'Song title', kind: 'text', required: true },
+  { key: 'artist_project', label: 'Artist / project', kind: 'text' },
+  { key: 'genre', label: 'Genre', kind: 'text' },
+  { key: 'mood', label: 'Mood', kind: 'text' },
+  { key: 'theme', label: 'Theme', kind: 'text' },
+  { key: 'target_listener', label: 'Target listener', kind: 'text' },
+  { key: 'reference_vibe_notes', label: 'Reference / vibe notes', kind: 'textarea' },
+  { key: 'originality_warning_notes', label: 'Originality warning notes', kind: 'textarea', placeholder: 'Anything that might sound too close to an existing song \u2014 check in VC-009 before finishing.' }
+];
+var BLUEPRINT_FIELDS = [
+  { key: 'bpm', label: 'BPM', kind: 'int', min: 0, max: 400 },
+  { key: 'key', label: 'Key', kind: 'text', placeholder: 'e.g. A minor, C# major' },
+  { key: 'vocal_style', label: 'Vocal style', kind: 'text' },
+  { key: 'beat_style', label: 'Beat style', kind: 'text' },
+  { key: 'energy_arc', label: 'Energy arc', kind: 'textarea', placeholder: 'e.g. low intro -> build -> peak at hook -> dip -> bigger final hook' },
+  { key: 'emotional_arc', label: 'Emotional arc', kind: 'textarea' },
+  { key: 'structure_template', label: 'Structure template', kind: 'text', placeholder: 'e.g. Intro-Verse-PreHook-Hook-Verse-PreHook-Hook-Bridge-Hook-Outro' }
+];
+var SECTION_FIELDS = [
+  { key: 'section_intro', label: 'Intro', kind: 'textarea', placeholder: 'Draft lyrics / ideas / notes for the intro' },
+  { key: 'section_verse1', label: 'Verse 1', kind: 'textarea' },
+  { key: 'section_prehook', label: 'Pre-hook', kind: 'textarea' },
+  { key: 'section_hook', label: 'Hook / Chorus', kind: 'textarea' },
+  { key: 'section_verse2', label: 'Verse 2', kind: 'textarea' },
+  { key: 'section_bridge', label: 'Bridge', kind: 'textarea' },
+  { key: 'section_outro', label: 'Outro', kind: 'textarea' },
+  { key: 'section_adlibs', label: 'Ad-libs', kind: 'textarea' }
+];
+var CHECKLIST_FIELDS = [
+  { key: 'hook_strength', label: 'Hook strength (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'chorus_clarity', label: 'Chorus clarity (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'verse_focus', label: 'Verse focus (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'title_payoff', label: 'Title payoff (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'melody_space', label: 'Melody space (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'rhythm_pocket', label: 'Rhythm pocket (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'contrast', label: 'Contrast (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'replay_value', label: 'Replay value (0-100)', kind: 'int', min: 0, max: 100, isScore: true },
+  { key: 'mix_notes', label: 'Mix notes', kind: 'textarea' },
+  { key: 'release_readiness', label: 'Release readiness', kind: 'enum', options: READINESS_OPTIONS }
+];
+var VAULT_FIELDS = [
+  { key: 'status', label: 'Status', kind: 'enum', options: DRAFT_STATUSES }
+];
+var ALL_PLAN_FIELDS = CONCEPT_FIELDS.concat(BLUEPRINT_FIELDS, SECTION_FIELDS, CHECKLIST_FIELDS, VAULT_FIELDS);
+var CHECKLIST_SCORE_KEYS = CHECKLIST_FIELDS.filter(function (f) { return f.isScore; }).map(function (f) { return f.key; });
+function computeChecklistAvg(plan) {
+  var sum = 0;
+  CHECKLIST_SCORE_KEYS.forEach(function (k) { sum += scoreOrNeutral(plan[k]); });
+  return Math.round(sum / CHECKLIST_SCORE_KEYS.length);
+}
+function blankPlan() {
+  var p = { id: null };
+  ALL_PLAN_FIELDS.forEach(function (f) { p[f.key] = (f.kind === 'int') ? null : (f.kind === 'enum' ? f.options[0] : ''); });
+  p.checklist_avg_score = computeChecklistAvg(p);
+  return p;
+}
+function cloneByFields(fields, obj) {
+  var copy = {};
+  fields.forEach(function (f) { copy[f.key] = obj[f.key]; });
+  return copy;
+}
+function sanitizePlanRecord(rec) {
+  CHECKLIST_FIELDS.forEach(function (f) { if (f.isScore) rec[f.key] = clampScore(rec[f.key]); });
+  if (rec.bpm !== null && rec.bpm !== undefined && rec.bpm !== '') rec.bpm = parseIntClamped(rec.bpm, 0, 400);
+  rec.checklist_avg_score = computeChecklistAvg(rec);
+  return rec;
+}
+function sevForDraftStatus(status) {
+  if (status === 'ready') return 'low';
+  if (status === 'demo' || status === 'revision') return 'med';
+  if (status === 'archived') return 'neutral';
+  return 'neutral';
+}
+// ---------------------------------------------------------------------------
+// SECTION 2: STORAGE
+// ---------------------------------------------------------------------------
+var STORAGE_KEY = 'vc010_song_creation_engine_v1';
+var APP_STATE = {
+  mode: 'NORMAL',
+  vault: [],
+  currentPlan: blankPlan(),
+  changedSinceExport: false,
+  lastExportedAt: null,
+  currentArea: 'concept',
+  vaultUi: { searchText: '', statusFilter: '' }
+};
+function initStorage() {
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    var parsed = raw ? JSON.parse(raw) : null;
+    APP_STATE.vault = (parsed && Array.isArray(parsed.vault)) ? parsed.vault : [];
+    APP_STATE.currentPlan = (parsed && parsed.scratch && typeof parsed.scratch === 'object') ? parsed.scratch : blankPlan();
+    APP_STATE.lastExportedAt = parsed ? (parsed.lastExportedAt || null) : null;
+    APP_STATE.mode = 'NORMAL';
+  } catch (e) {
+    APP_STATE.vault = [];
+    APP_STATE.currentPlan = blankPlan();
+    APP_STATE.mode = 'DEGRADED';
+  }
+}
+function persistState() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      vault: APP_STATE.vault, scratch: APP_STATE.currentPlan, lastExportedAt: APP_STATE.lastExportedAt
+    }));
+    return true;
+  } catch (e) {
+    APP_STATE.mode = 'DEGRADED';
+    return false;
+  }
+}
+let autosaveTimer = null;
+function queueAutosave() {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+        persistState();
+    }, 500);
+}
+// ---------------------------------------------------------------------------
+// SECTION 3: SHELL
+// ---------------------------------------------------------------------------
+function renderModeBanner() {
+  var area = document.getElementById('banner-area');
+  clearChildren(area);
+  if (APP_STATE.mode === 'DEGRADED') {
+    area.appendChild(el('div', { class: 'banner danger' }, [
+      'DEGRADED \u2014 IN-MEMORY ONLY: browser storage is unavailable or blocked in this runtime. Nothing here ' +
+      'survives a reload or closed tab. Export now, and re-import after switching to a runtime where storage works.'
+    ]));
+  } else if (APP_STATE.changedSinceExport && (APP_STATE.vault.length > 0)) {
+    area.appendChild(el('div', { class: 'banner warn' }, ['You have vault changes saved locally but not yet exported. Export creates your portable backup file.']));
+  }
+}
+function updateStatusLine() {
+  document.getElementById('status-line').textContent =
+    'mode ' + APP_STATE.mode + ' \u00b7 ' + APP_STATE.vault.length + ' saved drafts \u00b7 working on: ' +
+    (APP_STATE.currentPlan.song_title || '(untitled)') + ' [' + (APP_STATE.currentPlan.id ? 'saved' : 'unsaved') + '] \u00b7 ' +
+    (APP_STATE.changedSinceExport ? 'unexported changes' : 'exported') + ' \u00b7 last export ' +
+    (APP_STATE.lastExportedAt ? new Date(APP_STATE.lastExportedAt).toLocaleString() : 'NEVER');
+}
+function setActiveNav() {
+  document.querySelectorAll('#bottomnav button').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-area') === APP_STATE.currentArea);
+  });
+}
+function switchArea(area) {
+  APP_STATE.currentArea = area;
+  setActiveNav();
+  renderModeBanner();
+  updateStatusLine();
+  var app = document.getElementById('app');
+  clearChildren(app);
+  if (area === 'concept') renderEditTab(app, 'Song Concept', CONCEPT_FIELDS);
+  else if (area === 'blueprint') renderEditTab(app, 'Song Blueprint', BLUEPRINT_FIELDS);
+  else if (area === 'sections') renderEditTab(app, 'Section Builder', SECTION_FIELDS);
+  else if (area === 'checklist') renderChecklistTab(app);
+  else if (area === 'prompts') renderPromptsTab(app);
+  else if (area === 'vault') renderVaultTab(app);
+  else if (area === 'backup') renderBackupTab(app);
+}
+// ---------------------------------------------------------------------------
+// SECTION 4: SAVE BAR (shared across the 4 editing tabs)
+// ---------------------------------------------------------------------------
+function saveCurrentPlanToVault() {
+  sanitizePlanRecord(APP_STATE.currentPlan);
+  var ts = nowIso();
+  if (APP_STATE.currentPlan.id) {
+    var existing = APP_STATE.vault.find(function (v) { return v.id === APP_STATE.currentPlan.id; });
+    if (existing) {
+      ALL_PLAN_FIELDS.forEach(function (f) { existing[f.key] = APP_STATE.currentPlan[f.key]; });
+      existing.checklist_avg_score = APP_STATE.currentPlan.checklist_avg_score;
+      existing.updated_at = ts;
+      persistState();
+      APP_STATE.changedSinceExport = true;
+      return existing;
+    }
+    APP_STATE.currentPlan.id = null; // stale id, fall through to create
+  }
+  var rec = { id: genId('song') };
+  ALL_PLAN_FIELDS.forEach(function (f) { rec[f.key] = APP_STATE.currentPlan[f.key]; });
+  rec.checklist_avg_score = APP_STATE.currentPlan.checklist_avg_score;
+  rec.created_at = ts; rec.updated_at = ts;
+  APP_STATE.vault.unshift(rec);
+  APP_STATE.currentPlan.id = rec.id;
+  persistState();
+  APP_STATE.changedSinceExport = true;
+  return rec;
+}
+function renderSaveBar(container) {
+  var bar = el('div', { class: 'card' }, []);
+  var row = el('div', { class: 'planbar' }, []);
+  row.appendChild(el('div', { class: 'plan-title' }, [APP_STATE.currentPlan.song_title || '(untitled new plan)']));
+  var statusSelect = el('select', {}, []);
+  DRAFT_STATUSES.forEach(function (st) {
+    var o = el('option', { value: st }, [st]);
+    if (APP_STATE.currentPlan.status === st) o.selected = true;
+    statusSelect.appendChild(o);
+  });
+  statusSelect.addEventListener('change', function (e) { APP_STATE.currentPlan.status = e.target.value; queueAutosave(); });
+  row.appendChild(statusSelect);
+  bar.appendChild(row);
+  var saveBtn = el('button', { class: 'btn primary block' }, [APP_STATE.currentPlan.id ? 'Save changes to Vault' : 'Save this plan to Vault']);
+  var saveStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:2px;' }, ['']);
+  saveBtn.addEventListener('click', function () {
+    if (!APP_STATE.currentPlan.song_title || !APP_STATE.currentPlan.song_title.trim()) {
+      saveStatus.textContent = 'Add a song title first.';
+      saveStatus.style.color = 'var(--high)';
+      return;
+    }
+    saveCurrentPlanToVault();
+    saveStatus.textContent = 'Saved.';
+    saveStatus.style.color = 'var(--low)';
+    updateStatusLine();
+    renderModeBanner();
+    row.firstChild.textContent = APP_STATE.currentPlan.song_title || '(untitled new plan)';
+    saveBtn.textContent = 'Save changes to Vault';
+  });
+  bar.appendChild(saveBtn);
+  bar.appendChild(saveStatus);
+  container.appendChild(bar);
+}
+// ---------------------------------------------------------------------------
+// SECTION 5: INLINE FIELD FORM (Concept / Blueprint / Sections)
+// ---------------------------------------------------------------------------
+function renderInlineFieldsForm(container, fieldsList, onChange) {
+  var card = el('div', { class: 'card' }, []);
+  fieldsList.forEach(function (f) {
+    var wrap = el('div', {}, []);
+    wrap.appendChild(el('label', {}, [f.label + (f.required ? ' *' : '')]));
+    var input;
+    var currentVal = APP_STATE.currentPlan[f.key];
+    if (f.kind === 'textarea') {
+      input = el('textarea', {}, []);
+      input.value = currentVal || '';
+    } else if (f.kind === 'enum') {
+      input = el('select', {}, []);
+      f.options.forEach(function (opt) {
+        var o = el('option', { value: opt }, [opt]);
+        if (currentVal === opt) o.selected = true;
+        input.appendChild(o);
+      });
+    } else if (f.kind === 'int') {
+      input = el('input', { type: 'number', inputmode: 'numeric', step: '1' }, []);
+      if (currentVal !== null && currentVal !== undefined) input.value = currentVal;
+    } else {
+      input = el('input', { type: 'text' }, []);
+      if (f.placeholder) input.setAttribute('placeholder', f.placeholder);
+      input.value = currentVal || '';
+    }
+    input.addEventListener('input', function (e) {
+      APP_STATE.currentPlan[f.key] = e.target.value;
+      queueAutosave();
+      if (f.key === 'song_title') updateStatusLine();
+      if (onChange) onChange();
+    });
+    if (f.kind === 'int') {
+      input.addEventListener('change', function (e) {
+        var clamped = parseIntClamped(e.target.value, f.min, f.max);
+        APP_STATE.currentPlan[f.key] = clamped;
+        e.target.value = clamped === null ? '' : clamped;
+        queueAutosave();
+        if (onChange) onChange();
+      });
+    }
+    wrap.appendChild(input);
+    card.appendChild(wrap);
+  });
+  container.appendChild(card);
+}
+function renderEditTab(container, title, fieldsList) {
+  renderSaveBar(container);
+  var headerCard = el('div', { class: 'card' }, []);
+  headerCard.appendChild(el('h3', {}, [title]));
+  container.appendChild(headerCard);
+  renderInlineFieldsForm(container, fieldsList);
+}
+// ---------------------------------------------------------------------------
+// SECTION 6: CHECKLIST TAB
+// ---------------------------------------------------------------------------
+function renderChecklistTab(container) {
+  renderSaveBar(container);
+  var card = el('div', { class: 'card' }, []);
+  var badge = el('span', { class: 'avg-badge', id: 'checklist-avg-badge' }, [computeChecklistAvg(APP_STATE.currentPlan) + ' AVG']);
+  var head = el('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;' }, [
+    el('h3', { style: 'margin:0;' }, ['Producer Checklist']),
+    badge
+  ]);
+  card.appendChild(head);
+  card.appendChild(el('p', { class: 'hint' }, ['Score each dimension 0-100. The average updates live and is saved with the plan.']));
+  container.appendChild(card);
+  renderInlineFieldsForm(container, CHECKLIST_FIELDS, function () {
+    badge.textContent = computeChecklistAvg(APP_STATE.currentPlan) + ' AVG';
+  });
+}
+// ---------------------------------------------------------------------------
+// SECTION 7: PROMPT GENERATOR
+// ---------------------------------------------------------------------------
+function buildFullSongPrompt(p) {
+  var lines = [];
+  lines.push('Full song creation prompt for "' + (p.song_title || 'Untitled') + '"' + (p.artist_project ? ' (' + p.artist_project + ')' : '') + '.');
+  lines.push('Genre: ' + (p.genre || 'unspecified') + ' | Mood: ' + (p.mood || 'unspecified') + ' | Theme: ' + (p.theme || 'unspecified'));
+  lines.push('Target listener: ' + (p.target_listener || 'unspecified'));
+  if (p.reference_vibe_notes) lines.push('Reference/vibe notes: ' + p.reference_vibe_notes);
+  lines.push('BPM: ' + (p.bpm != null ? p.bpm : 'unspecified') + ' | Key: ' + (p.key || 'unspecified'));
+  lines.push('Vocal style: ' + (p.vocal_style || 'unspecified') + ' | Beat style: ' + (p.beat_style || 'unspecified'));
+  if (p.energy_arc) lines.push('Energy arc: ' + p.energy_arc);
+  if (p.emotional_arc) lines.push('Emotional arc: ' + p.emotional_arc);
+  lines.push('Structure: ' + (p.structure_template || 'unspecified'));
+  lines.push('');
+  lines.push('Section drafts so far:');
+  SECTION_FIELDS.forEach(function (f) { if (p[f.key]) lines.push(f.label + ': ' + p[f.key]); });
+  lines.push('');
+  lines.push('Producer checklist (0-100): hook ' + scoreOrNeutral(p.hook_strength) + ', chorus clarity ' + scoreOrNeutral(p.chorus_clarity) +
+    ', verse focus ' + scoreOrNeutral(p.verse_focus) + ', title payoff ' + scoreOrNeutral(p.title_payoff) + ', melody space ' +
+    scoreOrNeutral(p.melody_space) + ', rhythm pocket ' + scoreOrNeutral(p.rhythm_pocket) + ', contrast ' + scoreOrNeutral(p.contrast) +
+    ', replay value ' + scoreOrNeutral(p.replay_value) + '. Release readiness: ' + (p.release_readiness || 'not ready') + '.');
+  lines.push('');
+  lines.push('Using everything above, help finish this song end-to-end: complete/polish the lyrics section by section, keep them consistent with the stated mood/theme/energy arc, and suggest production choices that fit the blueprint.');
+  return lines.join('\n');
+}
+function buildLyricsOnlyPrompt(p) {
+  var lines = [];
+  lines.push('Lyrics-only prompt for "' + (p.song_title || 'Untitled') + '".');
+  lines.push('Theme: ' + (p.theme || 'unspecified') + ' | Mood: ' + (p.mood || 'unspecified') + ' | Target listener: ' + (p.target_listener || 'unspecified'));
+  lines.push('');
+  lines.push('Current section drafts:');
+  SECTION_FIELDS.forEach(function (f) { if (p[f.key]) lines.push(f.label + ': ' + p[f.key]); });
+  lines.push('');
+  lines.push('Please write/polish the lyrics only \u2014 no production or instrumentation notes. Keep the voice consistent with the mood and theme above, and make the hook/chorus the most memorable line in the song.');
+  return lines.join('\n');
+}
+function buildProductionPrompt(p) {
+  var lines = [];
+  lines.push('Production prompt for "' + (p.song_title || 'Untitled') + '".');
+  lines.push('Genre: ' + (p.genre || 'unspecified') + ' | Mood: ' + (p.mood || 'unspecified'));
+  lines.push('BPM: ' + (p.bpm != null ? p.bpm : 'unspecified') + ' | Key: ' + (p.key || 'unspecified'));
+  lines.push('Vocal style: ' + (p.vocal_style || 'unspecified') + ' | Beat style: ' + (p.beat_style || 'unspecified'));
+  if (p.energy_arc) lines.push('Energy arc: ' + p.energy_arc);
+  lines.push('Structure: ' + (p.structure_template || 'unspecified'));
+  if (p.mix_notes) lines.push('Mix notes so far: ' + p.mix_notes);
+  lines.push('');
+  lines.push('Please suggest instrumentation, arrangement, and mix approach that fits this blueprint \u2014 no lyric writing needed.');
+  return lines.join('\n');
+}
+function buildRevisionPrompt(p) {
+  var lines = [];
+  lines.push('Revision prompt for "' + (p.song_title || 'Untitled') + '".');
+  lines.push('Release readiness: ' + (p.release_readiness || 'not ready') + '. Checklist average: ' + computeChecklistAvg(p) + '/100.');
+  var weak = [];
+  CHECKLIST_FIELDS.forEach(function (f) {
+    if (f.isScore) {
+      var v = scoreOrNeutral(p[f.key]);
+      lines.push(f.label + ': ' + v);
+      if (v < 60) weak.push(f.label.replace(' (0-100)', ''));
+    }
+  });
+  lines.push('');
+  if (weak.length) lines.push('Weak areas needing attention: ' + weak.join(', ') + '.');
+  else lines.push('No checklist dimension is currently below 60.');
+  if (p.mix_notes) lines.push('Mix notes: ' + p.mix_notes);
+  if (p.section_hook) lines.push('Current hook/chorus: ' + p.section_hook);
+  lines.push('');
+  lines.push('Please suggest specific, targeted revisions focused on the weak areas above \u2014 do not rewrite the whole song.');
+  return lines.join('\n');
+}
+function wireCopyButton(btn, statusSpan, getText) {
+  btn.addEventListener('click', function () {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(getText()).then(function () { statusSpan.textContent = 'Copied.'; })
+          .catch(function () { statusSpan.textContent = 'Clipboard blocked \u2014 select the text above and use your device\u2019s copy action.'; });
+      } else {
+        statusSpan.textContent = 'Select the text above and use your device\u2019s copy action.';
+      }
+    } catch (e) {
+      statusSpan.textContent = 'Select the text above and use your device\u2019s copy action.';
+    }
+  });
+}
+function renderPromptBlock(container, title, text) {
+  var card = el('div', { class: 'card' }, []);
+  card.appendChild(el('h3', {}, [title]));
+  var ta = el('textarea', { style: 'min-height:130px;font-family:var(--mono);font-size:10.5px;', readonly: 'readonly' }, []);
+  ta.value = text;
+  var copyBtn = el('button', { class: 'btn small', style: 'margin-top:6px;' }, ['Copy to clipboard']);
+  var copyStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:8px;' }, ['']);
+  wireCopyButton(copyBtn, copyStatus, function () { return ta.value; });
+  card.appendChild(ta);
+  card.appendChild(copyBtn);
+  card.appendChild(copyStatus);
+  container.appendChild(card);
+}
+function renderPromptsTab(container) {
+  var p = APP_STATE.currentPlan;
+  var introCard = el('div', { class: 'card' }, []);
+  introCard.appendChild(el('h3', {}, ['Prompt Generator']));
+  introCard.appendChild(el('p', { class: 'hint' }, ['Generated fresh from the current plan (' + (p.song_title || 'untitled') + ') every time this tab opens.']));
+  container.appendChild(introCard);
+  renderPromptBlock(container, 'Full song prompt', buildFullSongPrompt(p));
+  renderPromptBlock(container, 'Lyrics-only prompt', buildLyricsOnlyPrompt(p));
+  renderPromptBlock(container, 'Production prompt', buildProductionPrompt(p));
+  renderPromptBlock(container, 'Revision prompt', buildRevisionPrompt(p));
+}
+// ---------------------------------------------------------------------------
+// SECTION 8: VAULT
+// ---------------------------------------------------------------------------
+function vaultFilteredList() {
+  var q = (APP_STATE.vaultUi.searchText || '').trim().toLowerCase();
+  var st = APP_STATE.vaultUi.statusFilter;
+  return APP_STATE.vault.filter(function (r) {
+    if (st && r.status !== st) return false;
+    if (!q) return true;
+    var hay = [r.song_title, r.artist_project, r.genre, r.theme].filter(Boolean).join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+}
+function loadPlanIntoCurrent(rec) {
+  var copy = {};
+  ALL_PLAN_FIELDS.forEach(function (f) { copy[f.key] = rec[f.key]; });
+  copy.id = rec.id;
+  copy.checklist_avg_score = rec.checklist_avg_score !== undefined ? rec.checklist_avg_score : computeChecklistAvg(copy);
+  APP_STATE.currentPlan = copy;
+  persistState();
+  switchArea('concept');
+}
+function renderVaultTab(container) {
+  var card = el('div', { class: 'card' }, []);
+  card.appendChild(el('h3', {}, ['Song Draft Vault']));
+  card.appendChild(el('p', { class: 'hint' }, ['Saved song plans. Tap one to load it into the working tabs, or start a new blank plan.']));
+  var newBtn = el('button', { class: 'btn block' }, ['+ New blank plan']);
+  newBtn.addEventListener('click', function () {
+    var hasContent = (APP_STATE.currentPlan.song_title && APP_STATE.currentPlan.song_title.trim()) && !APP_STATE.currentPlan.id;
+    if (hasContent && !window.confirm('Start a new blank plan? Your current unsaved plan ("' + APP_STATE.currentPlan.song_title + '") will stay in memory but will be replaced on screen unless you saved it to Vault first.')) {
+      return;
+    }
+    APP_STATE.currentPlan = blankPlan();
+    persistState();
+    switchArea('concept');
+  });
+  card.appendChild(newBtn);
+  container.appendChild(card);
+  var searchCard = el('div', { class: 'card' }, []);
+  var row = el('div', { class: 'search-row' }, []);
+  var searchInput = el('input', { type: 'text', placeholder: 'Search saved drafts\u2026' }, []);
+  searchInput.value = APP_STATE.vaultUi.searchText;
+  searchInput.addEventListener('input', function (e) { APP_STATE.vaultUi.searchText = e.target.value; renderList(); });
+  row.appendChild(searchInput);
+  var statusSelect = el('select', {}, []);
+  statusSelect.appendChild(el('option', { value: '' }, ['All statuses']));
+  DRAFT_STATUSES.forEach(function (st) {
+    var o = el('option', { value: st }, [st]);
+    if (APP_STATE.vaultUi.statusFilter === st) o.selected = true;
+    statusSelect.appendChild(o);
+  });
+  statusSelect.addEventListener('change', function (e) { APP_STATE.vaultUi.statusFilter = e.target.value; renderList(); });
+  row.appendChild(statusSelect);
+  searchCard.appendChild(row);
+  var listWrap = el('div', {}, []);
+  searchCard.appendChild(listWrap);
+  container.appendChild(searchCard);
+  function renderList() {
+    clearChildren(listWrap);
+    var list = vaultFilteredList();
+    if (!list.length) {
+      listWrap.appendChild(el('div', { class: 'empty-state' }, [APP_STATE.vault.length === 0 ? 'No saved drafts yet. Save your current plan to get started.' : 'Nothing matches this search/filter.']));
+      return;
+    }
+    list.sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); });
+    list.forEach(function (rec) {
+      var item = el('div', { class: 'rec-item', onclick: function () { loadPlanIntoCurrent(rec); } }, []);
+      item.appendChild(el('div', { class: 'row1' }, [
+        el('div', { class: 'title' }, [rec.song_title || '(untitled)']),
+        el('span', { class: 'chip ' + sevForDraftStatus(rec.status) }, [rec.status || 'idea'])
+      ]));
+      var metaParts = [];
+      if (rec.artist_project) metaParts.push(rec.artist_project);
+      if (rec.genre) metaParts.push(rec.genre);
+      if (rec.bpm) metaParts.push(rec.bpm + ' bpm');
+      if (rec.checklist_avg_score !== undefined && rec.checklist_avg_score !== null) metaParts.push(rec.checklist_avg_score + ' checklist avg');
+      item.appendChild(el('div', { class: 'meta' }, [metaParts.join(' \u00b7 ')]));
+      var delBtn = el('button', { class: 'del-btn', type: 'button' }, ['DELETE']);
+      delBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (window.confirm('Delete "' + (rec.song_title || 'this draft') + '" from the Vault? This cannot be undone (unless you have an export backup).')) {
+          APP_STATE.vault = APP_STATE.vault.filter(function (v) { return v.id !== rec.id; });
+          if (APP_STATE.currentPlan.id === rec.id) { /* keep editing in memory, just detach from vault */ APP_STATE.currentPlan.id = null; }
+          persistState();
+          APP_STATE.changedSinceExport = true;
+          renderModeBanner(); updateStatusLine();
+          renderList();
+        }
+      });
+      item.appendChild(delBtn);
+      listWrap.appendChild(item);
+    });
+  }
+  renderList();
+}
+// ---------------------------------------------------------------------------
+// SECTION 9: BACKUP
+// ---------------------------------------------------------------------------
+function triggerDownload(filename, text, mimeType) {
+  var blob = new Blob([text], { type: mimeType || 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+function buildBackupPackage() {
+  return {
+    schema: 'VC-010_SONG_CREATION_ENGINE', schema_version: 1, exported_at: nowIso(),
+    counts: { vault: APP_STATE.vault.length },
+    vault: APP_STATE.vault, current_plan: APP_STATE.currentPlan
+  };
+}
+function buildVaultSummaryText() {
+  var lines = [];
+  lines.push('VC-010 SONG PLAN SUMMARY \u2014 generated ' + new Date().toLocaleString());
+  lines.push('VC-010 \u2014 APPROVED / QC PASSED (BackRoad Voltage).');
+  lines.push('');
+  lines.push('CURRENTLY WORKING ON: ' + (APP_STATE.currentPlan.song_title || '(untitled)') + ' [' + (APP_STATE.currentPlan.id ? 'saved to vault' : 'not yet saved') + ']');
+  lines.push('');
+  var list = APP_STATE.vault.slice().sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); });
+  lines.push('SAVED DRAFTS (' + list.length + ')');
+  list.forEach(function (r) {
+    lines.push('- [' + (r.status || 'idea') + ', checklist avg ' + (r.checklist_avg_score != null ? r.checklist_avg_score : '?') + '/100] ' + (r.song_title || '(untitled)') + (r.artist_project ? ' \u2014 ' + r.artist_project : ''));
+    if (r.theme) lines.push(' Theme: ' + r.theme);
+    if (r.release_readiness) lines.push(' Release readiness: ' + r.release_readiness);
+  });
+  return lines.join('\n');
+}
+function wireCopyButtonGeneric(btn, statusSpan, getText) { wireCopyButton(btn, statusSpan, getText); }
+function renderBackupTab(container) {
+  var expCard = el('div', { class: 'card' }, []);
+  expCard.appendChild(el('h3', {}, ['Backup export']));
+  expCard.appendChild(el('p', { class: 'hint' }, ['Exports the Vault (and your current in-progress plan) as one JSON file, and reveals the same content as copyable text below.']));
+  var expBtn = el('button', { class: 'btn primary block' }, ['Export backup (' + APP_STATE.vault.length + ' saved drafts)']);
+  var expStatus = el('div', { class: 'banner info', style: 'display:none;' }, []);
+  var pkgRow = el('div', { style: 'display:none;' }, []);
+  var pkgTa = el('textarea', { style: 'min-height:140px;font-family:var(--mono);font-size:10.5px;', readonly: 'readonly' }, []);
+  var pkgCopyBtn = el('button', { class: 'btn small', style: 'margin-top:6px;' }, ['Copy backup to clipboard']);
+  var pkgCopyStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:8px;' }, ['']);
+  pkgRow.appendChild(el('label', {}, ['Copyable backup (JSON)']));
+  pkgRow.appendChild(pkgTa);
+  pkgRow.appendChild(pkgCopyBtn);
+  pkgRow.appendChild(pkgCopyStatus);
+  wireCopyButtonGeneric(pkgCopyBtn, pkgCopyStatus, function () { return pkgTa.value; });
+  expBtn.addEventListener('click', function () {
+    var pkg = buildBackupPackage();
+    var text = JSON.stringify(pkg, null, 2);
+    var filename = 'VC-010_SONG_CREATION_BACKUP_' + pkg.exported_at.replace(/[:]/g, '-') + '.json';
+    triggerDownload(filename, text, 'application/json');
+    APP_STATE.lastExportedAt = pkg.exported_at;
+    APP_STATE.changedSinceExport = false;
+    persistState();
+    expStatus.textContent = 'Exported: ' + filename;
+    expStatus.style.display = 'block';
+    pkgTa.value = text;
+    pkgRow.style.display = 'block';
+    renderModeBanner(); updateStatusLine();
+  });
+  expCard.appendChild(expBtn);
+  expCard.appendChild(expStatus);
+  expCard.appendChild(pkgRow);
+  container.appendChild(expCard);
+  var sumCard = el('div', { class: 'card' }, []);
+  sumCard.appendChild(el('h3', {}, ['Copyable song plan summary']));
+  sumCard.appendChild(el('p', { class: 'hint' }, ['Plain-text digest of your current plan and all saved drafts \u2014 useful for pasting elsewhere.']));
+  var sumBtn = el('button', { class: 'btn block' }, ['Generate summary']);
+  var sumRow = el('div', { style: 'display:none;' }, []);
+  var sumTa = el('textarea', { style: 'min-height:160px;font-family:var(--mono);font-size:10.5px;', readonly: 'readonly' }, []);
+  var sumCopyBtn = el('button', { class: 'btn small', style: 'margin-top:6px;' }, ['Copy summary to clipboard']);
+  var sumCopyStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:8px;' }, ['']);
+  sumRow.appendChild(sumTa);
+  sumRow.appendChild(sumCopyBtn);
+  sumRow.appendChild(sumCopyStatus);
+  wireCopyButtonGeneric(sumCopyBtn, sumCopyStatus, function () { return sumTa.value; });
+  sumBtn.addEventListener('click', function () { sumTa.value = buildVaultSummaryText(); sumRow.style.display = 'block'; });
+  sumCard.appendChild(sumBtn);
+  sumCard.appendChild(sumRow);
+  container.appendChild(sumCard);
+  var impCard = el('div', { class: 'card' }, []);
+  impCard.appendChild(el('h3', {}, ['Import backup']));
+  impCard.appendChild(el('p', { class: 'hint' }, ['Choose a previously exported VC-010 JSON file. You will be asked to confirm merge or replace before anything changes.']));
+  var chooseBtn = el('button', { class: 'btn block' }, ['Choose backup file to import\u2026']);
+  var impStatus = el('div', {}, []);
+  chooseBtn.addEventListener('click', function () { document.getElementById('import-file-input').click(); });
+  impCard.appendChild(chooseBtn);
+  impCard.appendChild(impStatus);
+  container.appendChild(impCard);
+  container.appendChild(el('div', { class: 'disclaimer' }, [
+    'This is a personal song-planning aid. It does not check originality automatically \u2014 use the Concept tab\u2019s ' +
+    'originality warning notes and VC-009 (Song Master Archive) for that.'
+  ]));
+  var fileInput = document.getElementById('import-file-input');
+  fileInput.onchange = function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      clearChildren(impStatus);
+      var parsed;
+      try { parsed = JSON.parse(reader.result); }
+      catch (err) {
+        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: not valid JSON.']));
+        fileInput.value = ''; return;
+      }
+      if (!parsed || typeof parsed !== 'object') {
+        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: file does not contain a recognizable VC-010 backup.']));
+        fileInput.value = ''; return;
+      }
+      if (parsed.schema !== 'VC-010_SONG_CREATION_ENGINE' || parsed.schema_version !== 1) {
+        impStatus.appendChild(el('div', { class: 'banner danger' }, [
+          'Import failed: this file is not a recognized VC-010 backup (schema/schema_version mismatch). ' +
+          'Expected schema "VC-010_SONG_CREATION_ENGINE", schema_version 1.'
+        ]));
+        fileInput.value = ''; return;
+      }
+      if (!Array.isArray(parsed.vault)) {
+        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: file declares the correct schema but has no vault array.']));
+        fileInput.value = ''; return;
+      }
+      var incomingVault = parsed.vault;
+      var choice = window.confirm(
+        'Import ' + incomingVault.length + ' saved draft(s).\n\n' +
+        'OK = MERGE (add alongside your current vault, new IDs assigned)\n' +
+        'Cancel = do nothing (choose Replace on the next prompt instead)'
+      );
+      if (choice) {
+        var newRecs = incomingVault.map(function (v) {
+          var copy = cloneByFields(ALL_PLAN_FIELDS, v);
+          copy.id = genId('song');
+          copy.created_at = v.created_at || nowIso();
+          copy.updated_at = nowIso();
+          return sanitizePlanRecord(copy);
+        });
+        APP_STATE.vault = APP_STATE.vault.concat(newRecs);
+        persistState();
+        APP_STATE.changedSinceExport = true;
+        impStatus.appendChild(el('div', { class: 'banner info' }, ['Merged ' + newRecs.length + ' draft(s).']));
+      } else {
+        var replaceChoice = window.confirm(
+          'REPLACE your entire current vault with the ' + incomingVault.length + ' draft(s) from this file' +
+          (parsed.current_plan ? ', and restore the in-progress plan from the file too' : '') + '?\n\n' +
+          'This cannot be undone unless you have another export backup.'
+        );
+        if (replaceChoice) {
+          var seen = {};
+          var replaced = incomingVault.map(function (v) {
+            var copy = cloneByFields(ALL_PLAN_FIELDS, v || {});
+            copy.id = (v && typeof v.id === 'string' && v.id.trim()) ? v.id : null;
+            copy.created_at = (v && v.created_at) || nowIso();
+            copy.updated_at = (v && v.updated_at) || nowIso();
+            if (!copy.id || seen[copy.id]) copy.id = genId('song');
+            seen[copy.id] = true;
+            return sanitizePlanRecord(copy);
+          });
+          APP_STATE.vault = replaced;
+          if (parsed.current_plan && typeof parsed.current_plan === 'object') {
+            var cp = cloneByFields(ALL_PLAN_FIELDS, parsed.current_plan);
+            cp.id = parsed.current_plan.id || null;
+            APP_STATE.currentPlan = sanitizePlanRecord(cp);
+          }
+          persistState();
+          APP_STATE.changedSinceExport = true;
+          impStatus.appendChild(el('div', { class: 'banner info' }, ['Replaced vault with ' + replaced.length + ' draft(s) after integrity validation (IDs verified/de-duplicated, scores clamped).']));
+        } else {
+          impStatus.appendChild(el('div', { class: 'banner info' }, ['Import cancelled. No changes made.']));
+        }
+      }
+      fileInput.value = '';
+      renderModeBanner(); updateStatusLine();
+      switchArea(APP_STATE.currentArea);
+    };
+    reader.readAsText(file);
+  };
+}
+// ---------------------------------------------------------------------------
+// SECTION 10: NAV WIRING + INIT
+// ---------------------------------------------------------------------------
+document.querySelectorAll('#bottomnav button').forEach(function (btn) {
+  btn.addEventListener('click', function () { switchArea(btn.getAttribute('data-area')); });
+});
+window.addEventListener('beforeunload', function (e) {
+  var atRisk = (APP_STATE.mode === 'DEGRADED' && (APP_STATE.vault.length > 0 || (APP_STATE.currentPlan.song_title && APP_STATE.currentPlan.song_title.trim()))) || APP_STATE.changedSinceExport;
+  if (atRisk) { e.preventDefault(); e.returnValue = ''; }
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+        clearTimeout(autosaveTimer);
+        persistState();
+    }
+});
+function init() {
+  try { initStorage(); } catch (e) { APP_STATE.mode = 'DEGRADED'; APP_STATE.currentPlan = blankPlan(); }
+  switchArea('concept');
+}
+init();
 </script>
 </body>
 </html>
+Read your project instructions, every detail of the instructions and then I want you to redo every detail of this way more intelligent way more advanced fully finished just like the project instruction said, but he needs to be specifically made just for outputs for my specific five artists. You’ll probably have to look at previous chats or groks memories to figure out everything about my five artists I would like for you to proceed and start immediately
