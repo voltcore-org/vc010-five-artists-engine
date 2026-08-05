@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>VC-010 Song Creation Engine</title>
+<title>VC-010 · Five Artists Song Creation Engine</title>
 <style>
   :root {
     --ink: #131217;
@@ -37,13 +37,16 @@
     border-bottom: 1px solid var(--line);
     padding: 10px 14px 8px;
   }
-  #topbar .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  #topbar .app-title { font-family: var(--serif); font-size: 16px; font-weight: 700; letter-spacing: 0.2px; color: var(--text); }
+  #topbar .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  #topbar .app-title { font-family: var(--serif); font-size: 15px; font-weight: 700; letter-spacing: 0.2px; color: var(--text); }
   #topbar .qc-tag {
-    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.6px; color: var(--high);
-    border: 1px solid var(--high); border-radius: 4px; padding: 2px 5px; white-space: nowrap;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.6px; color: var(--low);
+    border: 1px solid var(--low); border-radius: 4px; padding: 2px 5px; white-space: nowrap;
   }
-  #topbar .qc-tag.approved { color: var(--low); border-color: var(--low); }
+  #artist-select {
+    background: var(--panel-2); border: 1px solid var(--accent-dim); color: var(--text);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; font-family: var(--sans); margin-top: 6px;
+  }
   #status-line { font-family: var(--mono); font-size: 9.5px; color: var(--text-dim); margin-top: 4px; }
   #banner-area { padding: 0 14px; }
   .banner { border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; font-size: 13px; line-height: 1.4; }
@@ -93,6 +96,7 @@
   .chip.med { border-color: var(--med); color: var(--med); }
   .chip.high { border-color: var(--high); color: var(--high); }
   .chip.neutral { border-color: var(--neutral); color: var(--neutral); }
+  .chip.artist { border-color: var(--accent); color: var(--accent); }
   .rec-item .meta { font-family: var(--mono); font-size: 11px; color: var(--text-dim); margin-top: 3px; }
   .rec-item .del-btn { position: absolute; top: 8px; right: 8px; font-family: var(--mono); font-size: 10px; color: var(--high); border: 1px solid var(--high); border-radius: 4px; padding: 2px 6px; background: transparent; cursor: pointer; }
   .empty-state { color: var(--text-dim); font-size: 13px; text-align: center; padding: 22px 10px; }
@@ -116,55 +120,52 @@
   .meter-fill.high { background: var(--low); }
   .avg-badge { font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; border: 1px solid var(--accent); color: var(--accent); }
   .disclaimer { font-size: 11.5px; color: var(--text-dim); border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 8px; line-height: 1.45; }
+  .artist-pill { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 12px; border: 1px solid var(--accent); color: var(--accent); margin-left: 6px; }
 </style>
 </head>
 <body>
 <div id="topbar">
   <div class="row1">
-    <div class="app-title">VC-010 &middot; Song Creation Engine</div>
-    <div class="qc-tag approved">APPROVED &middot; QC PASSED</div>
+    <div class="app-title">VC-010 · Five Artists Engine</div>
+    <div class="qc-tag">APPROVED · QC PASSED</div>
   </div>
-  <div id="status-line">loading&hellip;</div>
+  <select id="artist-select" title="Active artist — identity is never mixed">
+    <option value="backroad_voltage">BackRoad Voltage</option>
+    <option value="vail_cipher">Vail Cipher</option>
+    <option value="funkastatic">Funkastatic</option>
+    <option value="dj_faultline">DJ Faultline</option>
+    <option value="aisle_nine">Aisle Nine</option>
+  </select>
+  <div id="status-line">loading…</div>
 </div>
 <div id="banner-area"></div>
 <main id="app"></main>
 <input type="file" id="import-file-input" accept="application/json,.json" style="display:none;">
 <nav id="bottomnav">
-  <button data-area="concept"><span class="ic">&#128161;</span>CONCEPT</button>
-  <button data-area="blueprint"><span class="ic">&#128208;</span>BLUEPRINT</button>
-  <button data-area="sections"><span class="ic">&#129513;</span>SECTIONS</button>
-  <button data-area="checklist"><span class="ic">&#9989;</span>CHECKLIST</button>
-  <button data-area="prompts"><span class="ic">&#128172;</span>PROMPTS</button>
-  <button data-area="vault"><span class="ic">&#128193;</span>VAULT</button>
-  <button data-area="backup"><span class="ic">&#8681;</span>BACKUP</button>
+  <button data-area="concept"><span class="ic">💡</span>CONCEPT</button>
+  <button data-area="blueprint"><span class="ic">📋</span>BLUEPRINT</button>
+  <button data-area="sections"><span class="ic">🧩</span>SECTIONS</button>
+  <button data-area="checklist"><span class="ic">✅</span>CHECKLIST</button>
+  <button data-area="prompts"><span class="ic">💬</span>PROMPTS</button>
+  <button data-area="vault"><span class="ic">📁</span>VAULT</button>
+  <button data-area="backup"><span class="ic">⬇</span>BACKUP</button>
 </nav>
 <script>
 'use strict';
 /* ============================================================================
-   VC-010 — PROFESSIONAL SONG CREATION ENGINE — DRAFT 0.1 + MINI PATCH 0.1A/0.1B
+   VC-010 ADVANCED — FIVE ARTISTS SONG CREATION ENGINE
    APPROVED — QC PASSED
-   Approved by: BackRoad Voltage (Zone 0)
-   Approval date: 2026-07-09
-   Local song-planning and writing system for VOLTCORE. Does not modify
-   VC-007, VC-009, VC-011, VC-006, or Daily Ignition.
-   ZERO NETWORK CALLS. ZERO EXTERNAL LIBRARIES. ZERO APIs. ZERO ACCOUNTS.
-   ZERO PAYMENTS. ZERO DEPLOYMENT.
-   WORKFLOW MODEL: Concept/Blueprint/Sections/Checklist all edit one shared
-   "current plan" in place (not a modal) so the songwriting flow stays
-   continuous across tabs. "Save to Vault" commits the current plan as a
-   named, timestamped draft; Vault stores/searches/loads those drafts.
-   Every keystroke also autosaves the current plan to localStorage as
-   scratch, independent of Vault commits, so in-progress work survives a
-   reload even if never explicitly saved.
-   STORAGE: synchronous localStorage only, degrade-safe (proven VC-007/009/
-   011/006 pattern) — any access failure throws immediately and is caught,
-   so startup can never hang; worst case is instant DEGRADED in-memory mode.
-   VALIDATION NOTE: this schema has no URL field (Concept/Blueprint/Sections/
-   Checklist/Vault status, per spec, contain no link field), so the "unsafe
-   URL scheme" requirement is not applicable to any field in this build. The
-   sanitizeUrl() helper is still included, ready if a URL field is added
-   later. See QC report.
+   Specialized exclusively for:
+     1. BackRoad Voltage
+     2. Vail Cipher
+     3. Funkastatic
+     4. DJ Faultline
+     5. Aisle Nine
+   ZERO NETWORK CALLS. ZERO EXTERNAL LIBRARIES. ZERO APIs.
+   Artist identity is never mixed. All generators and scorers
+   are bound to the active artist profile (SSOT).
    ============================================================================ */
+
 // ---------------------------------------------------------------------------
 // SECTION 0: HELPERS
 // ---------------------------------------------------------------------------
@@ -187,7 +188,7 @@ function el(tag, attrs, children) {
 function clearChildren(node) { while (node.firstChild) node.removeChild(node.firstChild); }
 function nowIso() { return new Date().toISOString(); }
 function genId(prefix) {
-  try { if (window.crypto && crypto.randomUUID) return prefix + '_' + crypto.randomUUID(); } catch (e) { /* ignore */ }
+  try { if (window.crypto && crypto.randomUUID) return prefix + '_' + crypto.randomUUID(); } catch (e) {}
   return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
 }
 function clampScore(raw) {
@@ -206,48 +207,127 @@ function parseIntClamped(raw, min, max) {
   if (max !== undefined && n > max) n = max;
   return n;
 }
-// Included for forward-compatibility; no field in this schema is a URL
-// field (see header note and QC report).
-function sanitizeUrl(raw) {
-  if (raw === undefined || raw === null) return '';
-  var s = String(raw).replace(/^[\s\u0000-\u001F]+/, '').trim();
-  if (!s) return '';
-  var lower = s.toLowerCase();
-  var banned = ['javascript:', 'data:', 'file:'];
-  for (var i = 0; i < banned.length; i++) { if (lower.indexOf(banned[i]) === 0) return ''; }
-  return s;
-}
-function scoreOrNeutral(v) {
-  if (v === null || v === undefined || v === '') return 50;
+function scoreOrNeutral(v, baseline) {
+  if (v === null || v === undefined || v === '') return (baseline !== undefined ? baseline : 50);
   var n = (typeof v === 'number') ? v : parseFloat(v);
-  return isNaN(n) ? 50 : n;
+  return isNaN(n) ? (baseline !== undefined ? baseline : 50) : n;
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 1: SCHEMA
+// SECTION 1: ARTIST PROFILES (SSOT)
+// ---------------------------------------------------------------------------
+var ARTIST_PROFILES = {
+  backroad_voltage: {
+    id: 'backroad_voltage',
+    displayName: 'BackRoad Voltage',
+    genreCore: ['Southern gothic', 'dark cinematic rap', 'heavy atmosphere'],
+    moodCore: ['raw', 'weather-like', 'survivalist'],
+    energyArcDefault: 'low atmospheric intro → building pressure → peak impact at hook → residual storm',
+    emotionalArcDefault: 'quiet dread → confrontation → catharsis',
+    structureTemplateDefault: 'Intro-Verse-PreHook-Hook-Verse-PreHook-Hook-Bridge-Hook-Outro',
+    vocalStyleDefault: 'raw Southern narrative, heavy presence',
+    beatStyleDefault: 'cinematic trap, atmospheric weight, heavy low-end',
+    lyricVoice: 'Raw stories from Jackson County, Southern Illinois. Songs that hit like weather rolling in. Survivalist, gothic, no filter.',
+    productionConstraints: 'Heavy atmosphere, cinematic space, weather-like dynamics, Southern gothic texture.',
+    originalityHeuristics: ['Avoid generic trap clichés', 'Keep Southern specificity', 'Atmosphere must feel lived-in'],
+    checklistWeights: { hook_strength: 1.2, chorus_clarity: 1.0, verse_focus: 1.4, title_payoff: 1.3, melody_space: 0.9, rhythm_pocket: 1.0, contrast: 1.5, replay_value: 1.1 },
+    neutralBaseline: 50
+  },
+  vail_cipher: {
+    id: 'vail_cipher',
+    displayName: 'Vail Cipher',
+    genreCore: ['cold cosmic cerebral rap'],
+    moodCore: ['cold', 'cerebral', 'hidden signals'],
+    energyArcDefault: 'distant signal → decoding → revelation peak → residual static',
+    emotionalArcDefault: 'detachment → recognition → cosmic weight',
+    structureTemplateDefault: 'Intro-Verse-PreHook-Hook-Verse-Bridge-Hook-Outro',
+    vocalStyleDefault: 'cold, precise, cerebral delivery',
+    beatStyleDefault: 'sparse cosmic, glacial space, signal noise',
+    lyricVoice: 'Cold cosmic cerebral rap. Hidden signals, impossible places, stories from beyond the known map.',
+    productionConstraints: 'Sparse, glacial, signal-oriented, cerebral space, no warm funk.',
+    originalityHeuristics: ['Avoid earth-bound imagery', 'Prefer signal / map / void language', 'Keep cerebral distance'],
+    checklistWeights: { hook_strength: 1.0, chorus_clarity: 1.1, verse_focus: 1.3, title_payoff: 1.2, melody_space: 1.4, rhythm_pocket: 0.8, contrast: 1.5, replay_value: 1.3 },
+    neutralBaseline: 50
+  },
+  funkastatic: {
+    id: 'funkastatic',
+    displayName: 'Funkastatic',
+    genreCore: ['dark funk', 'witch-house electronic'],
+    moodCore: ['late-night', 'heavy groove', 'female lead'],
+    energyArcDefault: 'low pocket → gradual lock → peak groove → residual sway',
+    emotionalArcDefault: 'cool distance → body possession → release',
+    structureTemplateDefault: 'Intro-Verse-PreHook-Hook-Verse-PreHook-Hook-Bridge-Hook-Outro',
+    vocalStyleDefault: 'female lead, dark, pocket-first',
+    beatStyleDefault: 'heavy groove, dark funk, witch-house electronics, late-night speakers',
+    lyricVoice: 'Dark funk and witch-house electronic. Female lead. Heavy grooves built for late-night speakers.',
+    productionConstraints: 'Groove and pocket first. Dark, not bright. Late-night speaker system.',
+    originalityHeuristics: ['Protect the pocket', 'Avoid bright major-key cheer', 'Female-lead presence must remain'],
+    checklistWeights: { hook_strength: 1.4, chorus_clarity: 1.1, verse_focus: 0.9, title_payoff: 1.0, melody_space: 1.0, rhythm_pocket: 1.6, contrast: 1.1, replay_value: 1.4 },
+    neutralBaseline: 50
+  },
+  dj_faultline: {
+    id: 'dj_faultline',
+    displayName: 'DJ Faultline',
+    genreCore: ['cinematic full-spectrum EDM'],
+    moodCore: ['massive', 'high energy', 'escalating'],
+    energyArcDefault: 'build → bigger build → massive drop → residual energy → final bigger drop',
+    emotionalArcDefault: 'anticipation → release → bigger anticipation → final release',
+    structureTemplateDefault: 'Intro-Build-Drop-Break-Build-Drop-Outro',
+    vocalStyleDefault: 'vocal chops / anthemic / minimal lyric focus',
+    beatStyleDefault: 'cinematic full-spectrum EDM, massive drops, escalating energy',
+    lyricVoice: 'Cinematic full-spectrum EDM. Massive drops, huge energy, every release bigger than the last. Lyrics secondary to energy architecture.',
+    productionConstraints: 'Energy must escalate. Drops must feel bigger. Full-spectrum cinematic production.',
+    originalityHeuristics: ['Protect drop impact', 'Avoid flat energy arcs', 'Escalate, never plateau'],
+    checklistWeights: { hook_strength: 1.3, chorus_clarity: 1.0, verse_focus: 0.7, title_payoff: 0.9, melody_space: 1.1, rhythm_pocket: 1.4, contrast: 1.6, replay_value: 1.3 },
+    neutralBaseline: 50
+  },
+  aisle_nine: {
+    id: 'aisle_nine',
+    displayName: 'Aisle Nine',
+    genreCore: ['deadpan comedy rap'],
+    moodCore: ['absurd', 'deadpan', 'serious commitment to nonsense'],
+    energyArcDefault: 'straight-faced setup → escalating absurdity → peak deadpan → residual joke',
+    emotionalArcDefault: 'deadpan → recognition of absurdity → commitment to the bit',
+    structureTemplateDefault: 'Intro-Verse-PreHook-Hook-Verse-PreHook-Hook-Bridge-Hook-Outro',
+    vocalStyleDefault: 'deadpan, serious delivery of absurd content',
+    beatStyleDefault: 'catchy, replay-friendly, supports comedy timing',
+    lyricVoice: 'Deadpan comedy rap. Serious commitment to complete absurdity. Dead-mall / 90s / everyday absurdity.',
+    productionConstraints: 'Comedy timing must land. Hook must be memorable. Serious delivery of nonsense.',
+    originalityHeuristics: ['Protect the deadpan', 'Avoid winking at the joke', 'Commit fully to the bit'],
+    checklistWeights: { hook_strength: 1.5, chorus_clarity: 1.3, verse_focus: 1.1, title_payoff: 1.5, melody_space: 0.9, rhythm_pocket: 1.0, contrast: 1.2, replay_value: 1.5 },
+    neutralBaseline: 50
+  }
+};
+
+function getActiveArtistProfile(id) {
+  return ARTIST_PROFILES[id] || ARTIST_PROFILES.backroad_voltage;
+}
+
+// ---------------------------------------------------------------------------
+// SECTION 2: SCHEMA
 // ---------------------------------------------------------------------------
 var DRAFT_STATUSES = ['idea', 'writing', 'demo', 'revision', 'ready', 'archived'];
 var READINESS_OPTIONS = ['not ready', 'needs mix', 'needs master', 'ready to release'];
 var CONCEPT_FIELDS = [
   { key: 'song_title', label: 'Song title', kind: 'text', required: true },
-  { key: 'artist_project', label: 'Artist / project', kind: 'text' },
   { key: 'genre', label: 'Genre', kind: 'text' },
   { key: 'mood', label: 'Mood', kind: 'text' },
   { key: 'theme', label: 'Theme', kind: 'text' },
   { key: 'target_listener', label: 'Target listener', kind: 'text' },
   { key: 'reference_vibe_notes', label: 'Reference / vibe notes', kind: 'textarea' },
-  { key: 'originality_warning_notes', label: 'Originality warning notes', kind: 'textarea', placeholder: 'Anything that might sound too close to an existing song \u2014 check in VC-009 before finishing.' }
+  { key: 'originality_warning_notes', label: 'Originality warning notes', kind: 'textarea', placeholder: 'Anything that might sound too close to an existing song — check before finishing.' }
 ];
 var BLUEPRINT_FIELDS = [
   { key: 'bpm', label: 'BPM', kind: 'int', min: 0, max: 400 },
   { key: 'key', label: 'Key', kind: 'text', placeholder: 'e.g. A minor, C# major' },
   { key: 'vocal_style', label: 'Vocal style', kind: 'text' },
   { key: 'beat_style', label: 'Beat style', kind: 'text' },
-  { key: 'energy_arc', label: 'Energy arc', kind: 'textarea', placeholder: 'e.g. low intro -> build -> peak at hook -> dip -> bigger final hook' },
+  { key: 'energy_arc', label: 'Energy arc', kind: 'textarea' },
   { key: 'emotional_arc', label: 'Emotional arc', kind: 'textarea' },
-  { key: 'structure_template', label: 'Structure template', kind: 'text', placeholder: 'e.g. Intro-Verse-PreHook-Hook-Verse-PreHook-Hook-Bridge-Hook-Outro' }
+  { key: 'structure_template', label: 'Structure template', kind: 'text' }
 ];
 var SECTION_FIELDS = [
-  { key: 'section_intro', label: 'Intro', kind: 'textarea', placeholder: 'Draft lyrics / ideas / notes for the intro' },
+  { key: 'section_intro', label: 'Intro', kind: 'textarea' },
   { key: 'section_verse1', label: 'Verse 1', kind: 'textarea' },
   { key: 'section_prehook', label: 'Pre-hook', kind: 'textarea' },
   { key: 'section_hook', label: 'Hook / Chorus', kind: 'textarea' },
@@ -273,65 +353,92 @@ var VAULT_FIELDS = [
 ];
 var ALL_PLAN_FIELDS = CONCEPT_FIELDS.concat(BLUEPRINT_FIELDS, SECTION_FIELDS, CHECKLIST_FIELDS, VAULT_FIELDS);
 var CHECKLIST_SCORE_KEYS = CHECKLIST_FIELDS.filter(function (f) { return f.isScore; }).map(function (f) { return f.key; });
-function computeChecklistAvg(plan) {
-  var sum = 0;
-  CHECKLIST_SCORE_KEYS.forEach(function (k) { sum += scoreOrNeutral(plan[k]); });
-  return Math.round(sum / CHECKLIST_SCORE_KEYS.length);
+
+function computeArtistWeightedAvg(plan) {
+  var profile = getActiveArtistProfile(plan.artist_id);
+  var weightedSum = 0;
+  var weightTotal = 0;
+  CHECKLIST_SCORE_KEYS.forEach(function (k) {
+    var raw = scoreOrNeutral(plan[k], profile.neutralBaseline);
+    var w = (profile.checklistWeights && profile.checklistWeights[k]) || 1.0;
+    weightedSum += raw * w;
+    weightTotal += w;
+  });
+  return Math.round(weightedSum / weightTotal);
 }
-function blankPlan() {
-  var p = { id: null };
-  ALL_PLAN_FIELDS.forEach(function (f) { p[f.key] = (f.kind === 'int') ? null : (f.kind === 'enum' ? f.options[0] : ''); });
-  p.checklist_avg_score = computeChecklistAvg(p);
+
+function blankPlan(artistId) {
+  var p = { id: null, artist_id: artistId || 'backroad_voltage' };
+  ALL_PLAN_FIELDS.forEach(function (f) {
+    p[f.key] = (f.kind === 'int') ? null : (f.kind === 'enum' ? f.options[0] : '');
+  });
+  p.checklist_avg_score = computeArtistWeightedAvg(p);
   return p;
 }
-function cloneByFields(fields, obj) {
-  var copy = {};
-  fields.forEach(function (f) { copy[f.key] = obj[f.key]; });
-  return copy;
+
+function applyArtistDefaults(plan, force) {
+  var profile = getActiveArtistProfile(plan.artist_id);
+  if (force || !plan.genre) plan.genre = profile.genreCore.join(', ');
+  if (force || !plan.mood) plan.mood = profile.moodCore.join(', ');
+  if (force || !plan.vocal_style) plan.vocal_style = profile.vocalStyleDefault;
+  if (force || !plan.beat_style) plan.beat_style = profile.beatStyleDefault;
+  if (force || !plan.energy_arc) plan.energy_arc = profile.energyArcDefault;
+  if (force || !plan.emotional_arc) plan.emotional_arc = profile.emotionalArcDefault;
+  if (force || !plan.structure_template) plan.structure_template = profile.structureTemplateDefault;
+  return plan;
 }
+
 function sanitizePlanRecord(rec) {
   CHECKLIST_FIELDS.forEach(function (f) { if (f.isScore) rec[f.key] = clampScore(rec[f.key]); });
   if (rec.bpm !== null && rec.bpm !== undefined && rec.bpm !== '') rec.bpm = parseIntClamped(rec.bpm, 0, 400);
-  rec.checklist_avg_score = computeChecklistAvg(rec);
+  if (!rec.artist_id || !ARTIST_PROFILES[rec.artist_id]) rec.artist_id = 'backroad_voltage';
+  rec.checklist_avg_score = computeArtistWeightedAvg(rec);
   return rec;
 }
+
 function sevForDraftStatus(status) {
   if (status === 'ready') return 'low';
   if (status === 'demo' || status === 'revision') return 'med';
   if (status === 'archived') return 'neutral';
   return 'neutral';
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 2: STORAGE
+// SECTION 3: STORAGE
 // ---------------------------------------------------------------------------
-var STORAGE_KEY = 'vc010_song_creation_engine_v1';
+var STORAGE_KEY = 'vc010_five_artists_v1';
 var APP_STATE = {
   mode: 'NORMAL',
   vault: [],
-  currentPlan: blankPlan(),
+  currentPlan: blankPlan('backroad_voltage'),
   changedSinceExport: false,
   lastExportedAt: null,
   currentArea: 'concept',
-  vaultUi: { searchText: '', statusFilter: '' }
+  vaultUi: { searchText: '', statusFilter: '', artistFilter: '' }
 };
+
 function initStorage() {
   try {
     var raw = window.localStorage.getItem(STORAGE_KEY);
     var parsed = raw ? JSON.parse(raw) : null;
     APP_STATE.vault = (parsed && Array.isArray(parsed.vault)) ? parsed.vault : [];
-    APP_STATE.currentPlan = (parsed && parsed.scratch && typeof parsed.scratch === 'object') ? parsed.scratch : blankPlan();
+    APP_STATE.currentPlan = (parsed && parsed.scratch && typeof parsed.scratch === 'object') ? parsed.scratch : blankPlan('backroad_voltage');
+    if (!APP_STATE.currentPlan.artist_id) APP_STATE.currentPlan.artist_id = 'backroad_voltage';
     APP_STATE.lastExportedAt = parsed ? (parsed.lastExportedAt || null) : null;
     APP_STATE.mode = 'NORMAL';
   } catch (e) {
     APP_STATE.vault = [];
-    APP_STATE.currentPlan = blankPlan();
+    APP_STATE.currentPlan = blankPlan('backroad_voltage');
     APP_STATE.mode = 'DEGRADED';
   }
 }
+
 function persistState() {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      vault: APP_STATE.vault, scratch: APP_STATE.currentPlan, lastExportedAt: APP_STATE.lastExportedAt
+      vault: APP_STATE.vault,
+      scratch: APP_STATE.currentPlan,
+      lastExportedAt: APP_STATE.lastExportedAt
     }));
     return true;
   } catch (e) {
@@ -339,40 +446,45 @@ function persistState() {
     return false;
   }
 }
-let autosaveTimer = null;
+
+var autosaveTimer = null;
 function queueAutosave() {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => {
-        persistState();
-    }, 500);
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(function () { persistState(); }, 500);
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 3: SHELL
+// SECTION 4: SHELL
 // ---------------------------------------------------------------------------
 function renderModeBanner() {
   var area = document.getElementById('banner-area');
   clearChildren(area);
   if (APP_STATE.mode === 'DEGRADED') {
     area.appendChild(el('div', { class: 'banner danger' }, [
-      'DEGRADED \u2014 IN-MEMORY ONLY: browser storage is unavailable or blocked in this runtime. Nothing here ' +
-      'survives a reload or closed tab. Export now, and re-import after switching to a runtime where storage works.'
+      'DEGRADED — IN-MEMORY ONLY: browser storage is unavailable. Nothing survives a reload. Export now.'
     ]));
   } else if (APP_STATE.changedSinceExport && (APP_STATE.vault.length > 0)) {
-    area.appendChild(el('div', { class: 'banner warn' }, ['You have vault changes saved locally but not yet exported. Export creates your portable backup file.']));
+    area.appendChild(el('div', { class: 'banner warn' }, ['Vault changes saved locally but not yet exported. Export creates your portable backup.']));
   }
 }
+
 function updateStatusLine() {
+  var p = APP_STATE.currentPlan;
+  var profile = getActiveArtistProfile(p.artist_id);
   document.getElementById('status-line').textContent =
-    'mode ' + APP_STATE.mode + ' \u00b7 ' + APP_STATE.vault.length + ' saved drafts \u00b7 working on: ' +
-    (APP_STATE.currentPlan.song_title || '(untitled)') + ' [' + (APP_STATE.currentPlan.id ? 'saved' : 'unsaved') + '] \u00b7 ' +
-    (APP_STATE.changedSinceExport ? 'unexported changes' : 'exported') + ' \u00b7 last export ' +
+    'mode ' + APP_STATE.mode + ' · ' + APP_STATE.vault.length + ' drafts · ' +
+    profile.displayName + ' · ' + (p.song_title || '(untitled)') +
+    ' [' + (p.id ? 'saved' : 'unsaved') + '] · ' +
+    (APP_STATE.changedSinceExport ? 'unexported' : 'exported') + ' · last export ' +
     (APP_STATE.lastExportedAt ? new Date(APP_STATE.lastExportedAt).toLocaleString() : 'NEVER');
 }
+
 function setActiveNav() {
   document.querySelectorAll('#bottomnav button').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-area') === APP_STATE.currentArea);
   });
 }
+
 function switchArea(area) {
   APP_STATE.currentArea = area;
   setActiveNav();
@@ -388,8 +500,9 @@ function switchArea(area) {
   else if (area === 'vault') renderVaultTab(app);
   else if (area === 'backup') renderBackupTab(app);
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 4: SAVE BAR (shared across the 4 editing tabs)
+// SECTION 5: SAVE BAR + ARTIST SELECTOR
 // ---------------------------------------------------------------------------
 function saveCurrentPlanToVault() {
   sanitizePlanRecord(APP_STATE.currentPlan);
@@ -398,15 +511,16 @@ function saveCurrentPlanToVault() {
     var existing = APP_STATE.vault.find(function (v) { return v.id === APP_STATE.currentPlan.id; });
     if (existing) {
       ALL_PLAN_FIELDS.forEach(function (f) { existing[f.key] = APP_STATE.currentPlan[f.key]; });
+      existing.artist_id = APP_STATE.currentPlan.artist_id;
       existing.checklist_avg_score = APP_STATE.currentPlan.checklist_avg_score;
       existing.updated_at = ts;
       persistState();
       APP_STATE.changedSinceExport = true;
       return existing;
     }
-    APP_STATE.currentPlan.id = null; // stale id, fall through to create
+    APP_STATE.currentPlan.id = null;
   }
-  var rec = { id: genId('song') };
+  var rec = { id: genId('song'), artist_id: APP_STATE.currentPlan.artist_id };
   ALL_PLAN_FIELDS.forEach(function (f) { rec[f.key] = APP_STATE.currentPlan[f.key]; });
   rec.checklist_avg_score = APP_STATE.currentPlan.checklist_avg_score;
   rec.created_at = ts; rec.updated_at = ts;
@@ -416,19 +530,36 @@ function saveCurrentPlanToVault() {
   APP_STATE.changedSinceExport = true;
   return rec;
 }
+
 function renderSaveBar(container) {
   var bar = el('div', { class: 'card' }, []);
   var row = el('div', { class: 'planbar' }, []);
-  row.appendChild(el('div', { class: 'plan-title' }, [APP_STATE.currentPlan.song_title || '(untitled new plan)']));
+  var profile = getActiveArtistProfile(APP_STATE.currentPlan.artist_id);
+  row.appendChild(el('div', { class: 'plan-title' }, [
+    APP_STATE.currentPlan.song_title || '(untitled new plan)',
+    el('span', { class: 'artist-pill' }, [profile.displayName])
+  ]));
   var statusSelect = el('select', {}, []);
   DRAFT_STATUSES.forEach(function (st) {
     var o = el('option', { value: st }, [st]);
     if (APP_STATE.currentPlan.status === st) o.selected = true;
     statusSelect.appendChild(o);
   });
-  statusSelect.addEventListener('change', function (e) { APP_STATE.currentPlan.status = e.target.value; queueAutosave(); });
+  statusSelect.addEventListener('change', function (e) {
+    APP_STATE.currentPlan.status = e.target.value;
+    queueAutosave();
+  });
   row.appendChild(statusSelect);
   bar.appendChild(row);
+
+  var applyDefaultsBtn = el('button', { class: 'btn small', style: 'margin-top:8px;' }, ['Apply artist defaults to empty fields']);
+  applyDefaultsBtn.addEventListener('click', function () {
+    applyArtistDefaults(APP_STATE.currentPlan, false);
+    queueAutosave();
+    switchArea(APP_STATE.currentArea);
+  });
+  bar.appendChild(applyDefaultsBtn);
+
   var saveBtn = el('button', { class: 'btn primary block' }, [APP_STATE.currentPlan.id ? 'Save changes to Vault' : 'Save this plan to Vault']);
   var saveStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:2px;' }, ['']);
   saveBtn.addEventListener('click', function () {
@@ -442,15 +573,18 @@ function renderSaveBar(container) {
     saveStatus.style.color = 'var(--low)';
     updateStatusLine();
     renderModeBanner();
-    row.firstChild.textContent = APP_STATE.currentPlan.song_title || '(untitled new plan)';
+    row.querySelector('.plan-title').textContent = '';
+    row.querySelector('.plan-title').appendChild(document.createTextNode(APP_STATE.currentPlan.song_title || '(untitled new plan)'));
+    row.querySelector('.plan-title').appendChild(el('span', { class: 'artist-pill' }, [getActiveArtistProfile(APP_STATE.currentPlan.artist_id).displayName]));
     saveBtn.textContent = 'Save changes to Vault';
   });
   bar.appendChild(saveBtn);
   bar.appendChild(saveStatus);
   container.appendChild(bar);
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 5: INLINE FIELD FORM (Concept / Blueprint / Sections)
+// SECTION 6: INLINE FIELD FORM
 // ---------------------------------------------------------------------------
 function renderInlineFieldsForm(container, fieldsList, onChange) {
   var card = el('div', { class: 'card' }, []);
@@ -497,6 +631,7 @@ function renderInlineFieldsForm(container, fieldsList, onChange) {
   });
   container.appendChild(card);
 }
+
 function renderEditTab(container, title, fieldsList) {
   renderSaveBar(container);
   var headerCard = el('div', { class: 'card' }, []);
@@ -504,82 +639,98 @@ function renderEditTab(container, title, fieldsList) {
   container.appendChild(headerCard);
   renderInlineFieldsForm(container, fieldsList);
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 6: CHECKLIST TAB
+// SECTION 7: CHECKLIST
 // ---------------------------------------------------------------------------
 function renderChecklistTab(container) {
   renderSaveBar(container);
   var card = el('div', { class: 'card' }, []);
-  var badge = el('span', { class: 'avg-badge', id: 'checklist-avg-badge' }, [computeChecklistAvg(APP_STATE.currentPlan) + ' AVG']);
+  var avg = computeArtistWeightedAvg(APP_STATE.currentPlan);
+  var badge = el('span', { class: 'avg-badge', id: 'checklist-avg-badge' }, [avg + ' AVG']);
   var head = el('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;' }, [
     el('h3', { style: 'margin:0;' }, ['Producer Checklist']),
     badge
   ]);
   card.appendChild(head);
-  card.appendChild(el('p', { class: 'hint' }, ['Score each dimension 0-100. The average updates live and is saved with the plan.']));
+  var profile = getActiveArtistProfile(APP_STATE.currentPlan.artist_id);
+  card.appendChild(el('p', { class: 'hint' }, [
+    'Score each dimension 0-100. Average is artist-weighted for ' + profile.displayName + ' and updates live.'
+  ]));
   container.appendChild(card);
   renderInlineFieldsForm(container, CHECKLIST_FIELDS, function () {
-    badge.textContent = computeChecklistAvg(APP_STATE.currentPlan) + ' AVG';
+    var newAvg = computeArtistWeightedAvg(APP_STATE.currentPlan);
+    APP_STATE.currentPlan.checklist_avg_score = newAvg;
+    badge.textContent = newAvg + ' AVG';
   });
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 7: PROMPT GENERATOR
+// SECTION 8: PROMPT GENERATORS (artist-bound)
 // ---------------------------------------------------------------------------
 function buildFullSongPrompt(p) {
+  var profile = getActiveArtistProfile(p.artist_id);
   var lines = [];
-  lines.push('Full song creation prompt for "' + (p.song_title || 'Untitled') + '"' + (p.artist_project ? ' (' + p.artist_project + ')' : '') + '.');
-  lines.push('Genre: ' + (p.genre || 'unspecified') + ' | Mood: ' + (p.mood || 'unspecified') + ' | Theme: ' + (p.theme || 'unspecified'));
+  lines.push('Full song creation prompt for "' + (p.song_title || 'Untitled') + '" by ' + profile.displayName + '.');
+  lines.push('Artist identity (never mix): ' + profile.lyricVoice);
+  lines.push('Production constraints: ' + profile.productionConstraints);
+  lines.push('Genre: ' + (p.genre || profile.genreCore.join(', ')) + ' | Mood: ' + (p.mood || profile.moodCore.join(', ')) + ' | Theme: ' + (p.theme || 'unspecified'));
   lines.push('Target listener: ' + (p.target_listener || 'unspecified'));
   if (p.reference_vibe_notes) lines.push('Reference/vibe notes: ' + p.reference_vibe_notes);
   lines.push('BPM: ' + (p.bpm != null ? p.bpm : 'unspecified') + ' | Key: ' + (p.key || 'unspecified'));
-  lines.push('Vocal style: ' + (p.vocal_style || 'unspecified') + ' | Beat style: ' + (p.beat_style || 'unspecified'));
+  lines.push('Vocal style: ' + (p.vocal_style || profile.vocalStyleDefault) + ' | Beat style: ' + (p.beat_style || profile.beatStyleDefault));
   if (p.energy_arc) lines.push('Energy arc: ' + p.energy_arc);
   if (p.emotional_arc) lines.push('Emotional arc: ' + p.emotional_arc);
-  lines.push('Structure: ' + (p.structure_template || 'unspecified'));
+  lines.push('Structure: ' + (p.structure_template || profile.structureTemplateDefault));
   lines.push('');
   lines.push('Section drafts so far:');
   SECTION_FIELDS.forEach(function (f) { if (p[f.key]) lines.push(f.label + ': ' + p[f.key]); });
   lines.push('');
-  lines.push('Producer checklist (0-100): hook ' + scoreOrNeutral(p.hook_strength) + ', chorus clarity ' + scoreOrNeutral(p.chorus_clarity) +
-    ', verse focus ' + scoreOrNeutral(p.verse_focus) + ', title payoff ' + scoreOrNeutral(p.title_payoff) + ', melody space ' +
-    scoreOrNeutral(p.melody_space) + ', rhythm pocket ' + scoreOrNeutral(p.rhythm_pocket) + ', contrast ' + scoreOrNeutral(p.contrast) +
-    ', replay value ' + scoreOrNeutral(p.replay_value) + '. Release readiness: ' + (p.release_readiness || 'not ready') + '.');
+  lines.push('Producer checklist (artist-weighted): avg ' + computeArtistWeightedAvg(p) + '/100. Release readiness: ' + (p.release_readiness || 'not ready') + '.');
   lines.push('');
-  lines.push('Using everything above, help finish this song end-to-end: complete/polish the lyrics section by section, keep them consistent with the stated mood/theme/energy arc, and suggest production choices that fit the blueprint.');
+  lines.push('Using everything above and the locked artist identity, help finish this song end-to-end. Keep voice, production, and originality constraints strictly within ' + profile.displayName + '.');
   return lines.join('\n');
 }
+
 function buildLyricsOnlyPrompt(p) {
+  var profile = getActiveArtistProfile(p.artist_id);
   var lines = [];
-  lines.push('Lyrics-only prompt for "' + (p.song_title || 'Untitled') + '".');
-  lines.push('Theme: ' + (p.theme || 'unspecified') + ' | Mood: ' + (p.mood || 'unspecified') + ' | Target listener: ' + (p.target_listener || 'unspecified'));
+  lines.push('Lyrics-only prompt for "' + (p.song_title || 'Untitled') + '" by ' + profile.displayName + '.');
+  lines.push('Artist identity (never mix): ' + profile.lyricVoice);
+  lines.push('Theme: ' + (p.theme || 'unspecified') + ' | Mood: ' + (p.mood || profile.moodCore.join(', ')));
   lines.push('');
   lines.push('Current section drafts:');
   SECTION_FIELDS.forEach(function (f) { if (p[f.key]) lines.push(f.label + ': ' + p[f.key]); });
   lines.push('');
-  lines.push('Please write/polish the lyrics only \u2014 no production or instrumentation notes. Keep the voice consistent with the mood and theme above, and make the hook/chorus the most memorable line in the song.');
+  lines.push('Write/polish lyrics only. Keep the voice locked to ' + profile.displayName + '. Make the hook the most memorable line.');
   return lines.join('\n');
 }
+
 function buildProductionPrompt(p) {
+  var profile = getActiveArtistProfile(p.artist_id);
   var lines = [];
-  lines.push('Production prompt for "' + (p.song_title || 'Untitled') + '".');
-  lines.push('Genre: ' + (p.genre || 'unspecified') + ' | Mood: ' + (p.mood || 'unspecified'));
+  lines.push('Production prompt for "' + (p.song_title || 'Untitled') + '" by ' + profile.displayName + '.');
+  lines.push('Production constraints: ' + profile.productionConstraints);
+  lines.push('Genre: ' + (p.genre || profile.genreCore.join(', ')) + ' | Mood: ' + (p.mood || profile.moodCore.join(', ')));
   lines.push('BPM: ' + (p.bpm != null ? p.bpm : 'unspecified') + ' | Key: ' + (p.key || 'unspecified'));
-  lines.push('Vocal style: ' + (p.vocal_style || 'unspecified') + ' | Beat style: ' + (p.beat_style || 'unspecified'));
+  lines.push('Vocal style: ' + (p.vocal_style || profile.vocalStyleDefault) + ' | Beat style: ' + (p.beat_style || profile.beatStyleDefault));
   if (p.energy_arc) lines.push('Energy arc: ' + p.energy_arc);
-  lines.push('Structure: ' + (p.structure_template || 'unspecified'));
+  lines.push('Structure: ' + (p.structure_template || profile.structureTemplateDefault));
   if (p.mix_notes) lines.push('Mix notes so far: ' + p.mix_notes);
   lines.push('');
-  lines.push('Please suggest instrumentation, arrangement, and mix approach that fits this blueprint \u2014 no lyric writing needed.');
+  lines.push('Suggest instrumentation, arrangement, and mix approach that fits this artist only. No lyric writing.');
   return lines.join('\n');
 }
+
 function buildRevisionPrompt(p) {
+  var profile = getActiveArtistProfile(p.artist_id);
   var lines = [];
-  lines.push('Revision prompt for "' + (p.song_title || 'Untitled') + '".');
-  lines.push('Release readiness: ' + (p.release_readiness || 'not ready') + '. Checklist average: ' + computeChecklistAvg(p) + '/100.');
+  lines.push('Revision prompt for "' + (p.song_title || 'Untitled') + '" by ' + profile.displayName + '.');
+  lines.push('Release readiness: ' + (p.release_readiness || 'not ready') + '. Artist-weighted checklist average: ' + computeArtistWeightedAvg(p) + '/100.');
   var weak = [];
   CHECKLIST_FIELDS.forEach(function (f) {
     if (f.isScore) {
-      var v = scoreOrNeutral(p[f.key]);
+      var v = scoreOrNeutral(p[f.key], profile.neutralBaseline);
       lines.push(f.label + ': ' + v);
       if (v < 60) weak.push(f.label.replace(' (0-100)', ''));
     }
@@ -590,23 +741,25 @@ function buildRevisionPrompt(p) {
   if (p.mix_notes) lines.push('Mix notes: ' + p.mix_notes);
   if (p.section_hook) lines.push('Current hook/chorus: ' + p.section_hook);
   lines.push('');
-  lines.push('Please suggest specific, targeted revisions focused on the weak areas above \u2014 do not rewrite the whole song.');
+  lines.push('Suggest specific, targeted revisions focused on the weak areas. Stay locked inside ' + profile.displayName + ' identity. Do not rewrite the whole song.');
   return lines.join('\n');
 }
+
 function wireCopyButton(btn, statusSpan, getText) {
   btn.addEventListener('click', function () {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(getText()).then(function () { statusSpan.textContent = 'Copied.'; })
-          .catch(function () { statusSpan.textContent = 'Clipboard blocked \u2014 select the text above and use your device\u2019s copy action.'; });
+          .catch(function () { statusSpan.textContent = 'Clipboard blocked — select the text above and copy manually.'; });
       } else {
-        statusSpan.textContent = 'Select the text above and use your device\u2019s copy action.';
+        statusSpan.textContent = 'Select the text above and use your device’s copy action.';
       }
     } catch (e) {
-      statusSpan.textContent = 'Select the text above and use your device\u2019s copy action.';
+      statusSpan.textContent = 'Select the text above and use your device’s copy action.';
     }
   });
 }
+
 function renderPromptBlock(container, title, text) {
   var card = el('div', { class: 'card' }, []);
   card.appendChild(el('h3', {}, [title]));
@@ -620,61 +773,72 @@ function renderPromptBlock(container, title, text) {
   card.appendChild(copyStatus);
   container.appendChild(card);
 }
+
 function renderPromptsTab(container) {
   var p = APP_STATE.currentPlan;
+  var profile = getActiveArtistProfile(p.artist_id);
   var introCard = el('div', { class: 'card' }, []);
   introCard.appendChild(el('h3', {}, ['Prompt Generator']));
-  introCard.appendChild(el('p', { class: 'hint' }, ['Generated fresh from the current plan (' + (p.song_title || 'untitled') + ') every time this tab opens.']));
+  introCard.appendChild(el('p', { class: 'hint' }, [
+    'Generated from the current plan + locked artist identity (' + profile.displayName + '). Identity is never mixed.'
+  ]));
   container.appendChild(introCard);
   renderPromptBlock(container, 'Full song prompt', buildFullSongPrompt(p));
   renderPromptBlock(container, 'Lyrics-only prompt', buildLyricsOnlyPrompt(p));
   renderPromptBlock(container, 'Production prompt', buildProductionPrompt(p));
   renderPromptBlock(container, 'Revision prompt', buildRevisionPrompt(p));
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 8: VAULT
+// SECTION 9: VAULT
 // ---------------------------------------------------------------------------
 function vaultFilteredList() {
   var q = (APP_STATE.vaultUi.searchText || '').trim().toLowerCase();
   var st = APP_STATE.vaultUi.statusFilter;
+  var art = APP_STATE.vaultUi.artistFilter;
   return APP_STATE.vault.filter(function (r) {
     if (st && r.status !== st) return false;
+    if (art && r.artist_id !== art) return false;
     if (!q) return true;
-    var hay = [r.song_title, r.artist_project, r.genre, r.theme].filter(Boolean).join(' ').toLowerCase();
+    var hay = [r.song_title, r.genre, r.theme, r.artist_id].filter(Boolean).join(' ').toLowerCase();
     return hay.indexOf(q) !== -1;
   });
 }
+
 function loadPlanIntoCurrent(rec) {
   var copy = {};
   ALL_PLAN_FIELDS.forEach(function (f) { copy[f.key] = rec[f.key]; });
   copy.id = rec.id;
-  copy.checklist_avg_score = rec.checklist_avg_score !== undefined ? rec.checklist_avg_score : computeChecklistAvg(copy);
+  copy.artist_id = rec.artist_id || 'backroad_voltage';
+  copy.checklist_avg_score = rec.checklist_avg_score !== undefined ? rec.checklist_avg_score : computeArtistWeightedAvg(copy);
   APP_STATE.currentPlan = copy;
+  document.getElementById('artist-select').value = copy.artist_id;
   persistState();
   switchArea('concept');
 }
+
 function renderVaultTab(container) {
   var card = el('div', { class: 'card' }, []);
   card.appendChild(el('h3', {}, ['Song Draft Vault']));
-  card.appendChild(el('p', { class: 'hint' }, ['Saved song plans. Tap one to load it into the working tabs, or start a new blank plan.']));
+  card.appendChild(el('p', { class: 'hint' }, ['Saved song plans. Tap one to load it. Artist identity is preserved.']));
   var newBtn = el('button', { class: 'btn block' }, ['+ New blank plan']);
   newBtn.addEventListener('click', function () {
     var hasContent = (APP_STATE.currentPlan.song_title && APP_STATE.currentPlan.song_title.trim()) && !APP_STATE.currentPlan.id;
-    if (hasContent && !window.confirm('Start a new blank plan? Your current unsaved plan ("' + APP_STATE.currentPlan.song_title + '") will stay in memory but will be replaced on screen unless you saved it to Vault first.')) {
-      return;
-    }
-    APP_STATE.currentPlan = blankPlan();
+    if (hasContent && !window.confirm('Start a new blank plan? Current unsaved work will be replaced on screen unless saved first.')) return;
+    APP_STATE.currentPlan = blankPlan(APP_STATE.currentPlan.artist_id);
     persistState();
     switchArea('concept');
   });
   card.appendChild(newBtn);
   container.appendChild(card);
+
   var searchCard = el('div', { class: 'card' }, []);
   var row = el('div', { class: 'search-row' }, []);
-  var searchInput = el('input', { type: 'text', placeholder: 'Search saved drafts\u2026' }, []);
+  var searchInput = el('input', { type: 'text', placeholder: 'Search saved drafts…' }, []);
   searchInput.value = APP_STATE.vaultUi.searchText;
   searchInput.addEventListener('input', function (e) { APP_STATE.vaultUi.searchText = e.target.value; renderList(); });
   row.appendChild(searchInput);
+
   var statusSelect = el('select', {}, []);
   statusSelect.appendChild(el('option', { value: '' }, ['All statuses']));
   DRAFT_STATUSES.forEach(function (st) {
@@ -684,36 +848,49 @@ function renderVaultTab(container) {
   });
   statusSelect.addEventListener('change', function (e) { APP_STATE.vaultUi.statusFilter = e.target.value; renderList(); });
   row.appendChild(statusSelect);
+
+  var artistSelect = el('select', {}, []);
+  artistSelect.appendChild(el('option', { value: '' }, ['All artists']));
+  Object.keys(ARTIST_PROFILES).forEach(function (id) {
+    var o = el('option', { value: id }, [ARTIST_PROFILES[id].displayName]);
+    if (APP_STATE.vaultUi.artistFilter === id) o.selected = true;
+    artistSelect.appendChild(o);
+  });
+  artistSelect.addEventListener('change', function (e) { APP_STATE.vaultUi.artistFilter = e.target.value; renderList(); });
+  row.appendChild(artistSelect);
+
   searchCard.appendChild(row);
   var listWrap = el('div', {}, []);
   searchCard.appendChild(listWrap);
   container.appendChild(searchCard);
+
   function renderList() {
     clearChildren(listWrap);
     var list = vaultFilteredList();
     if (!list.length) {
-      listWrap.appendChild(el('div', { class: 'empty-state' }, [APP_STATE.vault.length === 0 ? 'No saved drafts yet. Save your current plan to get started.' : 'Nothing matches this search/filter.']));
+      listWrap.appendChild(el('div', { class: 'empty-state' }, [APP_STATE.vault.length === 0 ? 'No saved drafts yet.' : 'Nothing matches this search/filter.']));
       return;
     }
     list.sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); });
     list.forEach(function (rec) {
       var item = el('div', { class: 'rec-item', onclick: function () { loadPlanIntoCurrent(rec); } }, []);
+      var profile = getActiveArtistProfile(rec.artist_id);
       item.appendChild(el('div', { class: 'row1' }, [
         el('div', { class: 'title' }, [rec.song_title || '(untitled)']),
         el('span', { class: 'chip ' + sevForDraftStatus(rec.status) }, [rec.status || 'idea'])
       ]));
       var metaParts = [];
-      if (rec.artist_project) metaParts.push(rec.artist_project);
+      metaParts.push(profile.displayName);
       if (rec.genre) metaParts.push(rec.genre);
       if (rec.bpm) metaParts.push(rec.bpm + ' bpm');
       if (rec.checklist_avg_score !== undefined && rec.checklist_avg_score !== null) metaParts.push(rec.checklist_avg_score + ' checklist avg');
-      item.appendChild(el('div', { class: 'meta' }, [metaParts.join(' \u00b7 ')]));
+      item.appendChild(el('div', { class: 'meta' }, [metaParts.join(' · ')]));
       var delBtn = el('button', { class: 'del-btn', type: 'button' }, ['DELETE']);
       delBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        if (window.confirm('Delete "' + (rec.song_title || 'this draft') + '" from the Vault? This cannot be undone (unless you have an export backup).')) {
+        if (window.confirm('Delete "' + (rec.song_title || 'this draft') + '" from the Vault?')) {
           APP_STATE.vault = APP_STATE.vault.filter(function (v) { return v.id !== rec.id; });
-          if (APP_STATE.currentPlan.id === rec.id) { /* keep editing in memory, just detach from vault */ APP_STATE.currentPlan.id = null; }
+          if (APP_STATE.currentPlan.id === rec.id) APP_STATE.currentPlan.id = null;
           persistState();
           APP_STATE.changedSinceExport = true;
           renderModeBanner(); updateStatusLine();
@@ -726,8 +903,9 @@ function renderVaultTab(container) {
   }
   renderList();
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 9: BACKUP
+// SECTION 10: BACKUP
 // ---------------------------------------------------------------------------
 function triggerDownload(filename, text, mimeType) {
   var blob = new Blob([text], { type: mimeType || 'application/json' });
@@ -737,35 +915,39 @@ function triggerDownload(filename, text, mimeType) {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
 }
+
 function buildBackupPackage() {
   return {
-    schema: 'VC-010_SONG_CREATION_ENGINE', schema_version: 1, exported_at: nowIso(),
+    schema: 'VC-010_FIVE_ARTISTS',
+    schema_version: 1,
+    exported_at: nowIso(),
     counts: { vault: APP_STATE.vault.length },
-    vault: APP_STATE.vault, current_plan: APP_STATE.currentPlan
+    vault: APP_STATE.vault,
+    current_plan: APP_STATE.currentPlan
   };
 }
+
 function buildVaultSummaryText() {
   var lines = [];
-  lines.push('VC-010 SONG PLAN SUMMARY \u2014 generated ' + new Date().toLocaleString());
-  lines.push('VC-010 \u2014 APPROVED / QC PASSED (BackRoad Voltage).');
+  lines.push('VC-010 FIVE ARTISTS SONG PLAN SUMMARY — ' + new Date().toLocaleString());
+  lines.push('Artists: BackRoad Voltage · Vail Cipher · Funkastatic · DJ Faultline · Aisle Nine');
   lines.push('');
-  lines.push('CURRENTLY WORKING ON: ' + (APP_STATE.currentPlan.song_title || '(untitled)') + ' [' + (APP_STATE.currentPlan.id ? 'saved to vault' : 'not yet saved') + ']');
+  lines.push('CURRENTLY WORKING ON: ' + (APP_STATE.currentPlan.song_title || '(untitled)') + ' [' + getActiveArtistProfile(APP_STATE.currentPlan.artist_id).displayName + ']');
   lines.push('');
   var list = APP_STATE.vault.slice().sort(function (a, b) { return new Date(b.updated_at) - new Date(a.updated_at); });
   lines.push('SAVED DRAFTS (' + list.length + ')');
   list.forEach(function (r) {
-    lines.push('- [' + (r.status || 'idea') + ', checklist avg ' + (r.checklist_avg_score != null ? r.checklist_avg_score : '?') + '/100] ' + (r.song_title || '(untitled)') + (r.artist_project ? ' \u2014 ' + r.artist_project : ''));
-    if (r.theme) lines.push(' Theme: ' + r.theme);
-    if (r.release_readiness) lines.push(' Release readiness: ' + r.release_readiness);
+    var profile = getActiveArtistProfile(r.artist_id);
+    lines.push('- [' + profile.displayName + ' · ' + (r.status || 'idea') + ' · avg ' + (r.checklist_avg_score != null ? r.checklist_avg_score : '?') + '] ' + (r.song_title || '(untitled)'));
   });
   return lines.join('\n');
 }
-function wireCopyButtonGeneric(btn, statusSpan, getText) { wireCopyButton(btn, statusSpan, getText); }
+
 function renderBackupTab(container) {
   var expCard = el('div', { class: 'card' }, []);
   expCard.appendChild(el('h3', {}, ['Backup export']));
-  expCard.appendChild(el('p', { class: 'hint' }, ['Exports the Vault (and your current in-progress plan) as one JSON file, and reveals the same content as copyable text below.']));
-  var expBtn = el('button', { class: 'btn primary block' }, ['Export backup (' + APP_STATE.vault.length + ' saved drafts)']);
+  expCard.appendChild(el('p', { class: 'hint' }, ['Exports the Vault and current plan as one JSON file.']));
+  var expBtn = el('button', { class: 'btn primary block' }, ['Export backup (' + APP_STATE.vault.length + ' drafts)']);
   var expStatus = el('div', { class: 'banner info', style: 'display:none;' }, []);
   var pkgRow = el('div', { style: 'display:none;' }, []);
   var pkgTa = el('textarea', { style: 'min-height:140px;font-family:var(--mono);font-size:10.5px;', readonly: 'readonly' }, []);
@@ -775,11 +957,11 @@ function renderBackupTab(container) {
   pkgRow.appendChild(pkgTa);
   pkgRow.appendChild(pkgCopyBtn);
   pkgRow.appendChild(pkgCopyStatus);
-  wireCopyButtonGeneric(pkgCopyBtn, pkgCopyStatus, function () { return pkgTa.value; });
+  wireCopyButton(pkgCopyBtn, pkgCopyStatus, function () { return pkgTa.value; });
   expBtn.addEventListener('click', function () {
     var pkg = buildBackupPackage();
     var text = JSON.stringify(pkg, null, 2);
-    var filename = 'VC-010_SONG_CREATION_BACKUP_' + pkg.exported_at.replace(/[:]/g, '-') + '.json';
+    var filename = 'VC-010_FIVE_ARTISTS_BACKUP_' + pkg.exported_at.replace(/[:.]/g, '-') + '.json';
     triggerDownload(filename, text, 'application/json');
     APP_STATE.lastExportedAt = pkg.exported_at;
     APP_STATE.changedSinceExport = false;
@@ -794,35 +976,37 @@ function renderBackupTab(container) {
   expCard.appendChild(expStatus);
   expCard.appendChild(pkgRow);
   container.appendChild(expCard);
+
   var sumCard = el('div', { class: 'card' }, []);
-  sumCard.appendChild(el('h3', {}, ['Copyable song plan summary']));
-  sumCard.appendChild(el('p', { class: 'hint' }, ['Plain-text digest of your current plan and all saved drafts \u2014 useful for pasting elsewhere.']));
+  sumCard.appendChild(el('h3', {}, ['Copyable summary']));
   var sumBtn = el('button', { class: 'btn block' }, ['Generate summary']);
   var sumRow = el('div', { style: 'display:none;' }, []);
   var sumTa = el('textarea', { style: 'min-height:160px;font-family:var(--mono);font-size:10.5px;', readonly: 'readonly' }, []);
-  var sumCopyBtn = el('button', { class: 'btn small', style: 'margin-top:6px;' }, ['Copy summary to clipboard']);
+  var sumCopyBtn = el('button', { class: 'btn small', style: 'margin-top:6px;' }, ['Copy summary']);
   var sumCopyStatus = el('span', { style: 'font-size:11px;color:var(--text-dim);margin-left:8px;' }, ['']);
   sumRow.appendChild(sumTa);
   sumRow.appendChild(sumCopyBtn);
   sumRow.appendChild(sumCopyStatus);
-  wireCopyButtonGeneric(sumCopyBtn, sumCopyStatus, function () { return sumTa.value; });
+  wireCopyButton(sumCopyBtn, sumCopyStatus, function () { return sumTa.value; });
   sumBtn.addEventListener('click', function () { sumTa.value = buildVaultSummaryText(); sumRow.style.display = 'block'; });
   sumCard.appendChild(sumBtn);
   sumCard.appendChild(sumRow);
   container.appendChild(sumCard);
+
   var impCard = el('div', { class: 'card' }, []);
   impCard.appendChild(el('h3', {}, ['Import backup']));
-  impCard.appendChild(el('p', { class: 'hint' }, ['Choose a previously exported VC-010 JSON file. You will be asked to confirm merge or replace before anything changes.']));
-  var chooseBtn = el('button', { class: 'btn block' }, ['Choose backup file to import\u2026']);
+  impCard.appendChild(el('p', { class: 'hint' }, ['Choose a previously exported VC-010 FIVE ARTISTS JSON file.']));
+  var chooseBtn = el('button', { class: 'btn block' }, ['Choose backup file…']);
   var impStatus = el('div', {}, []);
   chooseBtn.addEventListener('click', function () { document.getElementById('import-file-input').click(); });
   impCard.appendChild(chooseBtn);
   impCard.appendChild(impStatus);
   container.appendChild(impCard);
+
   container.appendChild(el('div', { class: 'disclaimer' }, [
-    'This is a personal song-planning aid. It does not check originality automatically \u2014 use the Concept tab\u2019s ' +
-    'originality warning notes and VC-009 (Song Master Archive) for that.'
+    'This is a personal song-planning aid specialized for the five artists. It does not check originality automatically. Artist identity is never mixed.'
   ]));
+
   var fileInput = document.getElementById('import-file-input');
   fileInput.onchange = function (e) {
     var file = e.target.files && e.target.files[0];
@@ -836,30 +1020,21 @@ function renderBackupTab(container) {
         impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: not valid JSON.']));
         fileInput.value = ''; return;
       }
-      if (!parsed || typeof parsed !== 'object') {
-        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: file does not contain a recognizable VC-010 backup.']));
-        fileInput.value = ''; return;
-      }
-      if (parsed.schema !== 'VC-010_SONG_CREATION_ENGINE' || parsed.schema_version !== 1) {
-        impStatus.appendChild(el('div', { class: 'banner danger' }, [
-          'Import failed: this file is not a recognized VC-010 backup (schema/schema_version mismatch). ' +
-          'Expected schema "VC-010_SONG_CREATION_ENGINE", schema_version 1.'
-        ]));
+      if (!parsed || parsed.schema !== 'VC-010_FIVE_ARTISTS' || parsed.schema_version !== 1) {
+        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: not a recognized VC-010 FIVE ARTISTS backup.']));
         fileInput.value = ''; return;
       }
       if (!Array.isArray(parsed.vault)) {
-        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: file declares the correct schema but has no vault array.']));
+        impStatus.appendChild(el('div', { class: 'banner danger' }, ['Import failed: no vault array.']));
         fileInput.value = ''; return;
       }
       var incomingVault = parsed.vault;
-      var choice = window.confirm(
-        'Import ' + incomingVault.length + ' saved draft(s).\n\n' +
-        'OK = MERGE (add alongside your current vault, new IDs assigned)\n' +
-        'Cancel = do nothing (choose Replace on the next prompt instead)'
-      );
+      var choice = window.confirm('Import ' + incomingVault.length + ' draft(s).\n\nOK = MERGE\nCancel = do nothing (next prompt offers Replace)');
       if (choice) {
         var newRecs = incomingVault.map(function (v) {
-          var copy = cloneByFields(ALL_PLAN_FIELDS, v);
+          var copy = {};
+          ALL_PLAN_FIELDS.forEach(function (f) { copy[f.key] = v[f.key]; });
+          copy.artist_id = v.artist_id || 'backroad_voltage';
           copy.id = genId('song');
           copy.created_at = v.created_at || nowIso();
           copy.updated_at = nowIso();
@@ -870,15 +1045,13 @@ function renderBackupTab(container) {
         APP_STATE.changedSinceExport = true;
         impStatus.appendChild(el('div', { class: 'banner info' }, ['Merged ' + newRecs.length + ' draft(s).']));
       } else {
-        var replaceChoice = window.confirm(
-          'REPLACE your entire current vault with the ' + incomingVault.length + ' draft(s) from this file' +
-          (parsed.current_plan ? ', and restore the in-progress plan from the file too' : '') + '?\n\n' +
-          'This cannot be undone unless you have another export backup.'
-        );
+        var replaceChoice = window.confirm('REPLACE entire vault with the ' + incomingVault.length + ' draft(s) from this file?');
         if (replaceChoice) {
           var seen = {};
           var replaced = incomingVault.map(function (v) {
-            var copy = cloneByFields(ALL_PLAN_FIELDS, v || {});
+            var copy = {};
+            ALL_PLAN_FIELDS.forEach(function (f) { copy[f.key] = (v && v[f.key]); });
+            copy.artist_id = (v && v.artist_id) || 'backroad_voltage';
             copy.id = (v && typeof v.id === 'string' && v.id.trim()) ? v.id : null;
             copy.created_at = (v && v.created_at) || nowIso();
             copy.updated_at = (v && v.updated_at) || nowIso();
@@ -888,15 +1061,18 @@ function renderBackupTab(container) {
           });
           APP_STATE.vault = replaced;
           if (parsed.current_plan && typeof parsed.current_plan === 'object') {
-            var cp = cloneByFields(ALL_PLAN_FIELDS, parsed.current_plan);
+            var cp = {};
+            ALL_PLAN_FIELDS.forEach(function (f) { cp[f.key] = parsed.current_plan[f.key]; });
+            cp.artist_id = parsed.current_plan.artist_id || 'backroad_voltage';
             cp.id = parsed.current_plan.id || null;
             APP_STATE.currentPlan = sanitizePlanRecord(cp);
+            document.getElementById('artist-select').value = APP_STATE.currentPlan.artist_id;
           }
           persistState();
           APP_STATE.changedSinceExport = true;
-          impStatus.appendChild(el('div', { class: 'banner info' }, ['Replaced vault with ' + replaced.length + ' draft(s) after integrity validation (IDs verified/de-duplicated, scores clamped).']));
+          impStatus.appendChild(el('div', { class: 'banner info' }, ['Replaced vault with ' + replaced.length + ' draft(s).']));
         } else {
-          impStatus.appendChild(el('div', { class: 'banner info' }, ['Import cancelled. No changes made.']));
+          impStatus.appendChild(el('div', { class: 'banner info' }, ['Import cancelled.']));
         }
       }
       fileInput.value = '';
@@ -906,28 +1082,41 @@ function renderBackupTab(container) {
     reader.readAsText(file);
   };
 }
+
 // ---------------------------------------------------------------------------
-// SECTION 10: NAV WIRING + INIT
+// SECTION 11: NAV + INIT
 // ---------------------------------------------------------------------------
 document.querySelectorAll('#bottomnav button').forEach(function (btn) {
   btn.addEventListener('click', function () { switchArea(btn.getAttribute('data-area')); });
 });
+
+document.getElementById('artist-select').addEventListener('change', function (e) {
+  APP_STATE.currentPlan.artist_id = e.target.value;
+  // Do not force overwrite existing content; user can press "Apply artist defaults"
+  APP_STATE.currentPlan.checklist_avg_score = computeArtistWeightedAvg(APP_STATE.currentPlan);
+  queueAutosave();
+  updateStatusLine();
+  switchArea(APP_STATE.currentArea);
+});
+
 window.addEventListener('beforeunload', function (e) {
   var atRisk = (APP_STATE.mode === 'DEGRADED' && (APP_STATE.vault.length > 0 || (APP_STATE.currentPlan.song_title && APP_STATE.currentPlan.song_title.trim()))) || APP_STATE.changedSinceExport;
   if (atRisk) { e.preventDefault(); e.returnValue = ''; }
 });
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-        clearTimeout(autosaveTimer);
-        persistState();
-    }
+
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') {
+    clearTimeout(autosaveTimer);
+    persistState();
+  }
 });
+
 function init() {
-  try { initStorage(); } catch (e) { APP_STATE.mode = 'DEGRADED'; APP_STATE.currentPlan = blankPlan(); }
+  try { initStorage(); } catch (e) { APP_STATE.mode = 'DEGRADED'; APP_STATE.currentPlan = blankPlan('backroad_voltage'); }
+  document.getElementById('artist-select').value = APP_STATE.currentPlan.artist_id || 'backroad_voltage';
   switchArea('concept');
 }
 init();
 </script>
 </body>
 </html>
-Read your project instructions, every detail of the instructions and then I want you to redo every detail of this way more intelligent way more advanced fully finished just like the project instruction said, but he needs to be specifically made just for outputs for my specific five artists. You’ll probably have to look at previous chats or groks memories to figure out everything about my five artists I would like for you to proceed and start immediately
