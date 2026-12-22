@@ -1,0 +1,28 @@
+{
+  "name": "vc010-five-artists-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VC-010 · Five Artists Song Creation Engine",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "start": "next start -p 3000 -H 0.0.0.0",
+    "build": "next build",
+    "lint": "tsc --noEmit",
+    "test": "rm -rf .tests-dist && tsc -p tsconfig.test.json && node --input-type=commonjs -e \"require('fs').writeFileSync('.tests-dist/package.json', JSON.stringify({type:'commonjs'}))\" && node --test .tests-dist/tests/*.test.js && rm -rf .tests-dist"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "express": "^5.1.0",
+    "lucide-react": "^1.95.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "VC-010 · Five Artists Engine",
+  "description": "Offline-first song creation engine specialized for BackRoad Voltage, Vail Cipher, Funkastatic, DJ Faultline, and Aisle Nine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
